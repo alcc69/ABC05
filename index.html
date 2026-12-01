@@ -380,7 +380,10 @@
         { name: "Nhạc 2 (nhac2.mp3.mp3)", src: "./nhac2.mp3.mp3" },
         { name: "Nhạc 3 (nhac3.mp3.mp3)", src: "./nhac3.mp3.mp3" },
         { name: "Nhạc 4 (nhac4.mp3.mp3)", src: "./nhac4.mp3.mp3" },
-        { name: "Nhạc 5 (nhac5.mp3.mp3)", src: "./nhac5.mp3.mp3" }
+        { name: "Nhạc 5 (nhac5.mp3.mp3)", src: "./nhac5.mp3.mp3" },
+        { name: "Nhạc 6 (nhac6.mp3.mp3)", src: "./nhac6.mp3.mp3" },
+        { name: "Nhạc 7 (nhac7.mp3.mp3)", src: "./nhac7.mp3.mp3" },
+        { name: "Nhạc 8 (nhac8.mp3.mp3)", src: "./nhac8.mp3.mp3" }
       ];
 
       mediaAudio.addEventListener("error", () => {
@@ -824,7 +827,6 @@
         vertices.push({ x: Math.cos(angle) * dist, y: Math.sin(angle) * dist });
       }
 
-      // Trên 50 đá: đá bắt đầu di chuyển ngang khi rơi
       const movingRock = forceMove || dodgedRocks > SWAY_START_ROCKS;
       const swayAmp = movingRock ? Math.min(42, 18 + (dodgedRocks - SWAY_START_ROCKS) * 0.35) : 0;
       const swayFreq = 0.045 + Math.random() * 0.03;
@@ -1029,7 +1031,6 @@
       spawnTimer--;
       if (spawnTimer <= 0) {
         createRock();
-        // Trên 100 đá: có cơ hội thả thêm 1 viên đá nữa để tăng số lượng đá rơi
         if (isOver100 && Math.random() < 0.55) {
           createRock();
         }
