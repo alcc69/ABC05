@@ -305,7 +305,7 @@
         <button id="startBtn" class="main-btn">Chan đê!</button>
         <div class="controls-hint">
           Dùng <kbd>A</kbd>, <kbd>D</kbd> hoặc <kbd>←</kbd> <kbd>→</kbd> (hoặc kéo chuột/cảm ứng) để né đá! Bấm <kbd>M</kbd> để đổi nhạc.<br />
-          Nhặt <strong>Khiên</strong> để được bảo vệ trong <strong>3s</strong>!
+          Trên <strong>50 đá</strong>: đá di chuyển ngang · Trên <strong>100 đá</strong>: nhiều đá hơn!
         </div>
       </div>
 
@@ -698,7 +698,7 @@
       if (score === 0) return "Đá rơi chưa tới chân đã tự nằm rồi à? 💀";
       if (score <= 50) return "Né đá kiểu này thì đá nó cũng ngại không thèm trúng luôn!";
       if (score <= 150) return "Cũng có tí phản xạ đấy, nhưng đá vẫn đang cười khẩy!";
-      if (score <= 300) return "Khá lắm đá thủ, nhưng tới khúc rung lắc là bắt đầu rối đúng không?";
+      if (score <= 300) return "Khá lắm đá thủ, nhưng tới khúc đá chạy ngang là bắt đầu rối đúng không?";
       return "Trùm né đá! Đá gặp bạn chắc phải xin đổi nghề!";
     }
 
@@ -812,7 +812,7 @@
       shieldDropCooldown = 0;
     }
 
-    function createRock() {
+    function createRock(forceMove = false) {
       const radius = 14 + Math.random() * 14;
       const x = radius + 12 + Math.random() * (canvas.width - (radius + 12) * 2);
       const baseSpeed = 2.6 + (difficultyLevel - 1) * 0.45 + Math.random() * 1.4;
@@ -823,8 +823,10 @@
         const dist = radius * (0.78 + Math.random() * 0.32);
         vertices.push({ x: Math.cos(angle) * dist, y: Math.sin(angle) * dist });
       }
-      const swayEnabled = dodgedRocks >= SWAY_START_ROCKS;
-      const swayAmp = swayEnabled ? Math.min(2.6, 0.9 + (dodgedRocks - SWAY_START_ROCKS) * 0.025) : 0;
+
+      // Trên 50 đá: đá bắt đầu di chuyển ngang khi rơi
+      const movingRock = forceMove || dodgedRocks > SWAY_START_ROCKS;
+      const swayAmp = movingRock ? Math.min(42, 18 + (dodgedRocks - SWAY_START_ROCKS) * 0.35) : 0;
       const swayFreq = 0.045 + Math.random() * 0.03;
       const swayPhase = Math.random() * Math.PI * 2;
 
@@ -912,8 +914,8 @@
       ctx.save();
       ctx.translate(rock.x, rock.y);
       ctx.rotate(rock.rotation);
-      ctx.fillStyle = "#6b7280";
-      ctx.strokeStyle = "#9ca3af";
+      ctx.fillStyle = rock.swayAmp > 0 ? "#9ca3af" : "#6b7280";
+      ctx.strokeStyle = rock.swayAmp > 0 ? "#38bdf8" : "#9ca3af";
       ctx.lineWidth = 2;
       ctx.beginPath();
       rock.vertices.forEach((v, idx) => {
@@ -984,7 +986,7 @@
     }
 
     function drawDarknessOverlay() {
-      if (dodgedRocks < DARK_START_ROCKS) return;
+      if (dodgedRocks <= DARK_START_ROCKS) return;
       const intensity = Math.min(0.62, 0.25 + (dodgedRocks - DARK_START_ROCKS) * 0.005);
       const grad = ctx.createRadialGradient(
         player.x,
@@ -1023,11 +1025,18 @@
       const halfW = player.width / 2 + 4;
       player.x = Math.max(halfW, Math.min(canvas.width - halfW, player.x));
 
+      const isOver100 = dodgedRocks > DARK_START_ROCKS;
       spawnTimer--;
       if (spawnTimer <= 0) {
         createRock();
-        const minInterval = Math.max(14, 34 - difficultyLevel * 2);
-        spawnTimer = minInterval + Math.floor(Math.random() * 12);
+        // Trên 100 đá: có cơ hội thả thêm 1 viên đá nữa để tăng số lượng đá rơi
+        if (isOver100 && Math.random() < 0.55) {
+          createRock();
+        }
+        const baseMinInterval = Math.max(12, 34 - difficultyLevel * 2);
+        const minInterval = isOver100 ? Math.max(8, Math.floor(baseMinInterval * 0.65)) : baseMinInterval;
+        const spread = isOver100 ? 7 : 12;
+        spawnTimer = minInterval + Math.floor(Math.random() * spread);
       }
 
       if (shieldDropCooldown > 0) {
@@ -1086,10 +1095,10 @@
           dodgedRocks++;
           SoundEngine.sfxDodge();
 
-          if (dodgedRocks === SWAY_START_ROCKS) {
-            showToast("🌊 Đá bắt đầu lắc lư rồi đấy!", "danger");
-          } else if (dodgedRocks === DARK_START_ROCKS) {
-            showToast("🌑 Tối sầm lại rồi! Cẩn thận!", "danger");
+          if (dodgedRocks === SWAY_START_ROCKS + 1) {
+            showToast("🌊 Đá bắt đầu di chuyển ngang rồi đấy!", "danger");
+          } else if (dodgedRocks === DARK_START_ROCKS + 1) {
+            showToast("🌑 Qua 100 đá! Đá đổ về nhiều hơn!", "danger");
           }
 
           const newLevel = Math.floor(dodgedRocks / ROCKS_PER_LEVEL) + 1;
