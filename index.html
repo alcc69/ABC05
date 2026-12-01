@@ -698,11 +698,11 @@
     }
 
     function getRoastByScore(score) {
-      if (score === 0) return "Đá rơi chưa tới chân đã tự nằm rồi à? 💀";
-      if (score <= 50) return "Né đá kiểu này thì đá nó cũng ngại không thèm trúng luôn!";
-      if (score <= 150) return "Cũng có tí phản xạ đấy, nhưng đá vẫn đang cười khẩy!";
-      if (score <= 300) return "Khá lắm đá thủ, nhưng tới khúc đá chạy ngang là bắt đầu rối đúng không?";
-      return "Trùm né đá! Đá gặp bạn chắc phải xin đổi nghề!";
+      if (score < 1000) return "Có trình không?";
+      if (score < 1500) return "Trình là gì?";
+      if (score < 2500) return "Chỉ có thế thôi à!";
+      if (score < 5000) return "Cơ bản thôi!";
+      return "Được đấy!";
     }
 
     function getScores() {
