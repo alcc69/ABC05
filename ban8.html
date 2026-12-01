@@ -1,0 +1,1176 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <title>ALCC1</title>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: #111827;
+      color: #f9fafb;
+      font-family: system-ui, -apple-system, sans-serif;
+      padding: 20px;
+    }
+    .container {
+      display: flex;
+      gap: 24px;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .game-wrapper {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .header-bar {
+      width: 400px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    h1.game-title {
+      margin: 0;
+      font-size: 26px;
+      letter-spacing: 2px;
+      color: #38bdf8;
+    }
+    .music-controls {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    .music-select {
+      max-width: 165px;
+      padding: 6px 8px;
+      font-size: 12px;
+      font-weight: 600;
+      border-radius: 8px;
+      background: #1f2937;
+      color: #f9fafb;
+      border: 1px solid #4b5563;
+      outline: none;
+      cursor: pointer;
+    }
+    .music-select:focus,
+    .music-select:hover {
+      border-color: #38bdf8;
+    }
+    .sound-toggle {
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      border-radius: 8px;
+      background: #1f2937;
+      color: #f9fafb;
+      border: 1px solid #4b5563;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .sound-toggle:hover {
+      background: #374151;
+      border-color: #38bdf8;
+    }
+    canvas {
+      background: #1f2937;
+      border: 2px solid #374151;
+      border-radius: 10px;
+      touch-action: none;
+      display: block;
+    }
+    .live-toast {
+      position: absolute;
+      top: 105px;
+      left: 50%;
+      transform: translateX(-50%) scale(0.9);
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #111827;
+      font-weight: 800;
+      font-size: 15px;
+      padding: 8px 18px;
+      border-radius: 999px;
+      box-shadow: 0 4px 15px rgba(245, 158, 11, 0.45);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      white-space: nowrap;
+      z-index: 5;
+    }
+    .live-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) scale(1);
+    }
+    .live-toast.rank-up {
+      background: linear-gradient(135deg, #38bdf8, #0284c7);
+      color: #ffffff;
+      box-shadow: 0 4px 15px rgba(56, 189, 248, 0.5);
+    }
+    .live-toast.danger {
+      background: linear-gradient(135deg, #ef4444, #b91c1c);
+      color: #ffffff;
+      box-shadow: 0 4px 15px rgba(239, 68, 68, 0.5);
+    }
+    .live-toast.shield {
+      background: linear-gradient(135deg, #22d3ee, #0891b2);
+      color: #042f2e;
+      box-shadow: 0 4px 15px rgba(34, 211, 238, 0.55);
+    }
+    .overlay {
+      position: absolute;
+      top: 50px;
+      left: 0;
+      width: 400px;
+      height: 560px;
+      background: rgba(17, 24, 39, 0.94);
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 24px;
+      text-align: center;
+      z-index: 10;
+    }
+    .overlay.hidden {
+      display: none;
+    }
+    .overlay h2 {
+      margin: 0 0 10px 0;
+      font-size: 26px;
+    }
+    .overlay p {
+      margin: 0 0 16px 0;
+      color: #9ca3af;
+      font-size: 14px;
+    }
+    .controls-hint {
+      margin-top: 18px;
+      padding: 10px 14px;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 8px;
+      color: #e0f2fe;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    .controls-hint kbd {
+      background: #1f2937;
+      border: 1px solid #4b5563;
+      border-radius: 4px;
+      padding: 1px 6px;
+      font-family: monospace;
+      font-weight: 700;
+      color: #38bdf8;
+    }
+    .roast-quote {
+      font-size: 20px;
+      font-weight: 800;
+      color: #fbbf24;
+      margin: 8px 0 14px 0;
+      padding: 10px 16px;
+      background: rgba(251, 191, 36, 0.12);
+      border: 1px dashed #fbbf24;
+      border-radius: 8px;
+    }
+    input[type="text"] {
+      width: 80%;
+      padding: 10px 14px;
+      font-size: 16px;
+      border-radius: 8px;
+      border: 1px solid #4b5563;
+      background: #1f2937;
+      color: #f9fafb;
+      outline: none;
+      margin-bottom: 14px;
+      text-align: center;
+    }
+    input[type="text"]:focus {
+      border-color: #38bdf8;
+    }
+    button.main-btn {
+      padding: 12px 26px;
+      font-size: 16px;
+      font-weight: 700;
+      border: none;
+      border-radius: 8px;
+      background: #38bdf8;
+      color: #0f172a;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+    }
+    button.main-btn:hover {
+      background: #7dd3fc;
+    }
+    button.main-btn:active {
+      transform: scale(0.97);
+    }
+    .btn-secondary {
+      margin-top: 10px;
+      background: #374151;
+      color: #f9fafb;
+      font-size: 14px;
+      padding: 8px 16px;
+    }
+    .btn-secondary:hover {
+      background: #4b5563;
+    }
+    .leaderboard {
+      width: 270px;
+      background: #1f2937;
+      border: 2px solid #374151;
+      border-radius: 10px;
+      padding: 18px;
+      margin-top: 50px;
+    }
+    .leaderboard h2 {
+      margin: 0 0 14px 0;
+      font-size: 18px;
+      text-align: center;
+      color: #fbbf24;
+      border-bottom: 1px solid #374151;
+      padding-bottom: 10px;
+    }
+    .rank-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+    .rank-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-size: 15px;
+      margin-bottom: 6px;
+      background: #111827;
+    }
+    .rank-item:nth-child(1) {
+      border: 1px solid #fbbf24;
+      color: #fbbf24;
+      font-weight: bold;
+    }
+    .rank-item:nth-child(2) {
+      color: #e5e7eb;
+      font-weight: 600;
+    }
+    .rank-item:nth-child(3) {
+      color: #d97706;
+      font-weight: 600;
+    }
+    .empty-rank {
+      text-align: center;
+      color: #9ca3af;
+      font-size: 14px;
+      padding: 20px 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="game-wrapper">
+      <div class="header-bar">
+        <h1 class="game-title">ALCC1</h1>
+        <div class="music-controls">
+          <select id="musicSelect" class="music-select" title="Chọn nhạc nền"></select>
+          <label for="audioFileInput" class="sound-toggle" title="Chèn file nhạc từ máy">📁 Chèn</label>
+          <input type="file" id="audioFileInput" accept="audio/*,video/*" style="display: none;" />
+          <button id="soundToggle" class="sound-toggle">🔊 Bật</button>
+        </div>
+      </div>
+
+      <canvas id="game" width="400" height="560"></canvas>
+      <div id="liveToast" class="live-toast"></div>
+
+      <div id="startScreen" class="overlay">
+        <h2>Chào mừng đến ALCC1</h2>
+        <p>Nhập tên của bạn để lưu vào bảng xếp hạng</p>
+        <input type="text" id="playerNameInput" placeholder="Tên người chơi..." maxlength="15" />
+        <button id="startBtn" class="main-btn">Chan đê!</button>
+        <div class="controls-hint">
+          Dùng <kbd>A</kbd>, <kbd>D</kbd> hoặc <kbd>←</kbd> <kbd>→</kbd> (hoặc kéo chuột/cảm ứng) để né đá! Bấm <kbd>M</kbd> để đổi nhạc.<br />
+          Nhặt <strong>Khiên</strong> để được bảo vệ trong <strong>3s</strong>!
+        </div>
+      </div>
+
+      <div id="gameOverScreen" class="overlay hidden">
+        <h2 style="color: #f87171;">Game Over!</h2>
+        <div id="roastQuote" class="roast-quote"></div>
+        <p id="finalScoreText" style="font-size: 17px; color: #f9fafb;"></p>
+        <button id="restartBtn" class="main-btn">Chan lại</button>
+        <button id="changeNameBtn" class="main-btn btn-secondary">Làm lại cuộc đời</button>
+      </div>
+    </div>
+
+    <div class="leaderboard">
+      <h2>🏆 TOP 10 ĐÁ THỦ</h2>
+      <ul id="rankList" class="rank-list"></ul>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+
+    const startScreen = document.getElementById("startScreen");
+    const gameOverScreen = document.getElementById("gameOverScreen");
+    const playerNameInput = document.getElementById("playerNameInput");
+    const startBtn = document.getElementById("startBtn");
+    const restartBtn = document.getElementById("restartBtn");
+    const changeNameBtn = document.getElementById("changeNameBtn");
+    const finalScoreText = document.getElementById("finalScoreText");
+    const roastQuote = document.getElementById("roastQuote");
+    const rankList = document.getElementById("rankList");
+    const liveToast = document.getElementById("liveToast");
+    const soundToggle = document.getElementById("soundToggle");
+    const musicSelect = document.getElementById("musicSelect");
+    const audioFileInput = document.getElementById("audioFileInput");
+
+    const STORAGE_KEY = "alcc1_top10_scores_v3";
+    const POINTS_PER_DODGE = 10;
+    const ROCKS_PER_LEVEL = 20;
+    const SWAY_START_ROCKS = 50;
+    const DARK_START_ROCKS = 100;
+    const SHIELD_DURATION_MS = 3000;
+
+    let currentPlayer = "";
+    let isPlaying = false;
+    let currentLiveRank = null;
+    let toastTimeout = null;
+    let dodgedRocks = 0;
+    let difficultyLevel = 1;
+    let gameFrame = 0;
+    let shieldUntilTime = 0;
+    let shieldDropCooldown = 0;
+
+    const SoundEngine = (() => {
+      let ctxAudio = null;
+      let isMuted = false;
+      let unlocked = false;
+      let currentMode = "lobby";
+      let bgTimer = null;
+      let stepIndex = 0;
+      let activeTrackIndex = 0;
+      let customSrc = "";
+      let customName = "";
+      let useCustom = false;
+
+      const customAudio = document.createElement("audio");
+      customAudio.loop = true;
+      customAudio.preload = "auto";
+      customAudio.volume = 0.65;
+
+      customAudio.addEventListener("error", () => {
+        useCustom = false;
+        customSrc = "";
+        customName = "";
+        if (!isMuted && unlocked) restartLoop();
+      });
+
+      const TRACKS = [
+        {
+          name: "Midnight Lo-fi",
+          tempo: 175,
+          chords: [
+            [220.0, 261.63, 329.63, 392.0],
+            [174.61, 220.0, 261.63, 329.63],
+            [130.81, 164.81, 196.0, 246.94],
+            [196.0, 246.94, 293.66, 349.23]
+          ],
+          melody: [
+            659.25, 587.33, 523.25, 493.88,
+            523.25, 659.25, 587.33, 523.25,
+            493.88, 523.25, 659.25, 783.99,
+            698.46, 659.25, 587.33, 493.88
+          ],
+          bass: [110.0, 110.0, 87.31, 87.31, 130.81, 130.81, 98.0, 98.0]
+        },
+        {
+          name: "City Night Synth",
+          tempo: 152,
+          chords: [
+            [196.0, 246.94, 293.66, 369.99],
+            [164.81, 196.0, 246.94, 293.66],
+            [130.81, 164.81, 196.0, 246.94],
+            [146.83, 185.0, 220.0, 293.66]
+          ],
+          melody: [
+            739.99, 659.25, 587.33, 493.88,
+            587.33, 659.25, 739.99, 880.0,
+            783.99, 659.25, 587.33, 493.88,
+            587.33, 739.99, 880.0, 739.99
+          ],
+          bass: [98.0, 98.0, 82.41, 82.41, 65.41, 65.41, 73.42, 73.42]
+        },
+        {
+          name: "Sunset Chill",
+          tempo: 185,
+          chords: [
+            [174.61, 220.0, 261.63, 329.63],
+            [196.0, 246.94, 293.66, 392.0],
+            [164.81, 207.65, 246.94, 329.63],
+            [220.0, 261.63, 329.63, 392.0]
+          ],
+          melody: [
+            659.25, 523.25, 587.33, 659.25,
+            783.99, 659.25, 587.33, 493.88,
+            659.25, 622.25, 587.33, 523.25,
+            523.25, 587.33, 659.25, 523.25
+          ],
+          bass: [87.31, 87.31, 98.0, 98.0, 82.41, 82.41, 110.0, 110.0]
+        },
+        {
+          name: "Hyper Rush",
+          tempo: 136,
+          chords: [
+            [220.0, 261.63, 329.63],
+            [174.61, 220.0, 261.63],
+            [130.81, 164.81, 196.0],
+            [196.0, 246.94, 293.66]
+          ],
+          melody: [
+            440.0, 523.25, 659.25, 783.99,
+            698.46, 659.25, 587.33, 523.25,
+            523.25, 659.25, 783.99, 1046.5,
+            987.77, 880.0, 783.99, 659.25
+          ],
+          bass: [110.0, 110.0, 87.31, 87.31, 130.81, 130.81, 98.0, 98.0]
+        }
+      ];
+
+      function ensureContext() {
+        if (!ctxAudio) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) ctxAudio = new AudioCtx();
+        }
+        if (ctxAudio && ctxAudio.state === "suspended") {
+          ctxAudio.resume().catch(() => {});
+        }
+        unlocked = true;
+      }
+
+      function playTone(freq, type = "sine", duration = 0.16, gainPeak = 0.06, delay = 0, slideTo = null) {
+        if (isMuted || !ctxAudio) return;
+        const now = ctxAudio.currentTime + delay;
+        const osc = ctxAudio.createOscillator();
+        const gain = ctxAudio.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (slideTo) {
+          osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), now + duration);
+        }
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(gainPeak, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+        osc.connect(gain);
+        gain.connect(ctxAudio.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      }
+
+      function stopLoop() {
+        if (bgTimer) {
+          clearInterval(bgTimer);
+          bgTimer = null;
+        }
+        customAudio.pause();
+      }
+
+      function tickLoop() {
+        if (isMuted || useCustom) return;
+        ensureContext();
+        const track = TRACKS[activeTrackIndex] || TRACKS[0];
+        const chordIdx = Math.floor(stepIndex / 4) % track.chords.length;
+        const chord = track.chords[chordIdx];
+        const melFreq = track.melody[stepIndex % track.melody.length];
+        const bassFreq = track.bass[Math.floor(stepIndex / 2) % track.bass.length];
+
+        if (stepIndex % 4 === 0) {
+          chord.forEach((f) => playTone(f, "triangle", 0.45, currentMode === "game" ? 0.022 : 0.016, 0));
+        }
+        if (stepIndex % 2 === 0) {
+          playTone(bassFreq, "sine", 0.25, currentMode === "game" ? 0.045 : 0.03, 0);
+        }
+        const melGain = currentMode === "gameover" ? 0.02 : (currentMode === "game" ? 0.035 : 0.025);
+        playTone(melFreq, "sine", 0.18, melGain, 0);
+        stepIndex++;
+      }
+
+      function restartLoop() {
+        stopLoop();
+        if (isMuted) return;
+        if (useCustom && customSrc) {
+          if (customAudio.src !== customSrc) customAudio.src = customSrc;
+          customAudio.play().catch(() => {});
+          return;
+        }
+        ensureContext();
+        const track = TRACKS[activeTrackIndex] || TRACKS[0];
+        const intervalMs = currentMode === "gameover" ? Math.round(track.tempo * 1.35) : track.tempo;
+        tickLoop();
+        bgTimer = setInterval(tickLoop, intervalMs);
+      }
+
+      function setMode(mode) {
+        currentMode = mode;
+        if (unlocked && !isMuted) restartLoop();
+      }
+
+      function selectTrack(idx) {
+        if (idx >= 0 && idx < TRACKS.length) {
+          activeTrackIndex = idx;
+          useCustom = false;
+          stepIndex = 0;
+          ensureContext();
+          if (!isMuted) restartLoop();
+          return TRACKS[idx].name;
+        }
+        return "";
+      }
+
+      function loadFile(file) {
+        if (!file) return "";
+        const url = URL.createObjectURL(file);
+        const cleanName = file.name.replace(/\.[^/.]+$/, "");
+        customSrc = url;
+        customName = cleanName;
+        useCustom = true;
+        if (!isMuted) {
+          stopLoop();
+          customAudio.src = url;
+          customAudio.play().catch(() => {});
+        }
+        return cleanName;
+      }
+
+      function toggleMute() {
+        isMuted = !isMuted;
+        if (isMuted) {
+          stopLoop();
+        } else {
+          ensureContext();
+          restartLoop();
+        }
+        return isMuted;
+      }
+
+      return {
+        unlock: () => {
+          ensureContext();
+          if (!isMuted && !bgTimer && !useCustom) restartLoop();
+        },
+        setMode,
+        selectTrack,
+        loadFile,
+        toggleMute,
+        getTracks: () => TRACKS,
+        getActiveIndex: () => (useCustom ? -1 : activeTrackIndex),
+        getCustomName: () => (useCustom ? customName : ""),
+        isMuted: () => isMuted,
+        sfxDodge: () => {
+          ensureContext();
+          playTone(587.33, "sine", 0.08, 0.035, 0, 783.99);
+        },
+        sfxShield: () => {
+          ensureContext();
+          playTone(523.25, "triangle", 0.12, 0.06, 0);
+          playTone(659.25, "triangle", 0.12, 0.06, 0.07);
+          playTone(783.99, "triangle", 0.18, 0.07, 0.14);
+        },
+        sfxBlock: () => {
+          ensureContext();
+          playTone(320, "sawtooth", 0.14, 0.05, 0, 180);
+        },
+        sfxLevelUp: () => {
+          ensureContext();
+          playTone(523.25, "triangle", 0.1, 0.05, 0);
+          playTone(659.25, "triangle", 0.1, 0.05, 0.08);
+          playTone(1046.5, "triangle", 0.2, 0.06, 0.16);
+        },
+        sfxGameOver: () => {
+          ensureContext();
+          playTone(392.0, "sawtooth", 0.2, 0.06, 0, 349.23);
+          playTone(329.63, "sawtooth", 0.22, 0.06, 0.18, 261.63);
+          playTone(196.0, "sawtooth", 0.35, 0.06, 0.38, 130.81);
+        }
+      };
+    })();
+
+    function syncAudioUi() {
+      soundToggle.textContent = SoundEngine.isMuted() ? "🔇 Tắt" : "🔊 Bật";
+      musicSelect.innerHTML = "";
+      SoundEngine.getTracks().forEach((t, idx) => {
+        const opt = document.createElement("option");
+        opt.value = String(idx);
+        opt.textContent = t.name;
+        musicSelect.appendChild(opt);
+      });
+      const customLabel = SoundEngine.getCustomName();
+      if (customLabel) {
+        const opt = document.createElement("option");
+        opt.value = "custom";
+        opt.textContent = `📁 ${customLabel}`;
+        musicSelect.appendChild(opt);
+        musicSelect.value = "custom";
+      } else {
+        musicSelect.value = String(SoundEngine.getActiveIndex());
+      }
+    }
+
+    musicSelect.addEventListener("change", () => {
+      if (musicSelect.value === "custom") return;
+      const name = SoundEngine.selectTrack(Number(musicSelect.value));
+      syncAudioUi();
+      if (name) showToast(`🎵 ${name}`, "rank-up");
+    });
+
+    soundToggle.addEventListener("click", () => {
+      SoundEngine.toggleMute();
+      syncAudioUi();
+    });
+
+    audioFileInput.addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (file) {
+        const name = SoundEngine.loadFile(file);
+        syncAudioUi();
+        showToast(`🎵 Đã chọn: ${name}`, "rank-up");
+      }
+      audioFileInput.value = "";
+    });
+
+    function showToast(message, type = "") {
+      liveToast.textContent = message;
+      liveToast.className = "live-toast show" + (type ? " " + type : "");
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        liveToast.className = "live-toast";
+      }, 1700);
+    }
+
+    function getRoastByScore(score) {
+      if (score === 0) return "Đá rơi chưa tới chân đã tự nằm rồi à? 💀";
+      if (score <= 50) return "Né đá kiểu này thì đá nó cũng ngại không thèm trúng luôn!";
+      if (score <= 150) return "Cũng có tí phản xạ đấy, nhưng đá vẫn đang cười khẩy!";
+      if (score <= 300) return "Khá lắm đá thủ, nhưng tới khúc rung lắc là bắt đầu rối đúng không?";
+      return "Trùm né đá! Đá gặp bạn chắc phải xin đổi nghề!";
+    }
+
+    function getScores() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveScore(name, score) {
+      const scores = getScores();
+      scores.push({ name, score, date: Date.now() });
+      scores.sort((a, b) => b.score - a.score || a.date - b.date);
+      const top10 = scores.slice(0, 10);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(top10));
+      return top10;
+    }
+
+    function renderLeaderboard(highlightName = null, highlightScore = null) {
+      const scores = getScores();
+      rankList.innerHTML = "";
+
+      if (scores.length === 0) {
+        const li = document.createElement("li");
+        li.className = "empty-rank";
+        li.textContent = "Chưa có ai ghi tên. Mở bát đi!";
+        rankList.appendChild(li);
+        return;
+      }
+
+      let highlightedOnce = false;
+      scores.forEach((entry, index) => {
+        const li = document.createElement("li");
+        li.className = "rank-item";
+
+        const isHighlighted =
+          !highlightedOnce &&
+          highlightName !== null &&
+          highlightScore !== null &&
+          entry.name === highlightName &&
+          entry.score === highlightScore;
+
+        if (isHighlighted) {
+          highlightedOnce = true;
+          li.style.outline = "2px solid #38bdf8";
+        }
+
+        const medal = index === 0 ? "🥇" : index === 1 ? "🥈" : index === 2 ? "🥉" : `#${index + 1}`;
+        const nameSpan = document.createElement("span");
+        nameSpan.textContent = `${medal} ${entry.name}`;
+
+        const scoreSpan = document.createElement("span");
+        scoreSpan.textContent = `${entry.score}đ`;
+
+        li.appendChild(nameSpan);
+        li.appendChild(scoreSpan);
+        rankList.appendChild(li);
+      });
+    }
+
+    function getProjectedRank(score) {
+      const scores = getScores();
+      let rank = 1;
+      for (const item of scores) {
+        if (score < item.score) rank++;
+        else break;
+      }
+      return rank <= 10 ? rank : null;
+    }
+
+    function checkLiveRankChange() {
+      if (!isPlaying) return;
+      const currentScore = dodgedRocks * POINTS_PER_DODGE;
+      const projRank = getProjectedRank(currentScore);
+      if (projRank !== null && (currentLiveRank === null || projRank < currentLiveRank)) {
+        currentLiveRank = projRank;
+        showToast(`🔥 Lên Top ${projRank} kìa!`, "rank-up");
+      }
+    }
+
+    const player = {
+      x: canvas.width / 2,
+      y: canvas.height - 54,
+      width: 34,
+      height: 44,
+      speed: 5.5,
+      moveLeft: false,
+      moveRight: false
+    };
+
+    let rocks = [];
+    let shields = [];
+    let spawnTimer = 0;
+
+    function resetGameState() {
+      player.x = canvas.width / 2;
+      player.moveLeft = false;
+      player.moveRight = false;
+      rocks = [];
+      shields = [];
+      spawnTimer = 0;
+      dodgedRocks = 0;
+      difficultyLevel = 1;
+      currentLiveRank = null;
+      gameFrame = 0;
+      shieldUntilTime = 0;
+      shieldDropCooldown = 0;
+    }
+
+    function createRock() {
+      const radius = 14 + Math.random() * 14;
+      const x = radius + 12 + Math.random() * (canvas.width - (radius + 12) * 2);
+      const baseSpeed = 2.6 + (difficultyLevel - 1) * 0.45 + Math.random() * 1.4;
+      const vertices = [];
+      const count = 7 + Math.floor(Math.random() * 4);
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count;
+        const dist = radius * (0.78 + Math.random() * 0.32);
+        vertices.push({ x: Math.cos(angle) * dist, y: Math.sin(angle) * dist });
+      }
+      const swayEnabled = dodgedRocks >= SWAY_START_ROCKS;
+      const swayAmp = swayEnabled ? Math.min(2.6, 0.9 + (dodgedRocks - SWAY_START_ROCKS) * 0.025) : 0;
+      const swayFreq = 0.045 + Math.random() * 0.03;
+      const swayPhase = Math.random() * Math.PI * 2;
+
+      rocks.push({
+        baseX: x,
+        x,
+        y: -radius - 10,
+        radius,
+        vy: baseSpeed,
+        rotation: Math.random() * Math.PI * 2,
+        vRot: (Math.random() - 0.5) * 0.07,
+        vertices,
+        swayAmp,
+        swayFreq,
+        swayPhase,
+        age: 0,
+        passed: false
+      });
+    }
+
+    function createShield() {
+      const radius = 15;
+      const x = radius + 20 + Math.random() * (canvas.width - (radius + 20) * 2);
+      shields.push({
+        x,
+        y: -radius - 10,
+        radius,
+        vy: 2.4 + Math.random() * 0.8,
+        bobPhase: Math.random() * Math.PI * 2
+      });
+    }
+
+    function isShieldActive() {
+      return performance.now() < shieldUntilTime;
+    }
+
+    function drawPlayer() {
+      const { x, y, width, height } = player;
+      ctx.save();
+      ctx.translate(x, y);
+
+      if (isShieldActive()) {
+        const remSec = Math.max(0, (shieldUntilTime - performance.now()) / 1000).toFixed(1);
+        ctx.save();
+        ctx.strokeStyle = "#22d3ee";
+        ctx.fillStyle = "rgba(34, 211, 238, 0.16)";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, 32, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#67e8f9";
+        ctx.font = "bold 11px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(`🛡️ ${remSec}s`, 0, -37);
+        ctx.restore();
+      }
+
+      ctx.fillStyle = "#fde68a";
+      ctx.beginPath();
+      ctx.arc(0, -height / 2 + 9, 8, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#38bdf8";
+      ctx.beginPath();
+      ctx.roundRect(-9, -height / 2 + 18, 18, 15, 4);
+      ctx.fill();
+
+      const stride = (player.moveLeft || player.moveRight) ? Math.sin(gameFrame * 0.35) * 4 : 0;
+      ctx.strokeStyle = "#f9fafb";
+      ctx.lineWidth = 3;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(-4, -height / 2 + 33);
+      ctx.lineTo(-5 - stride, height / 2);
+      ctx.moveTo(4, -height / 2 + 33);
+      ctx.lineTo(5 + stride, height / 2);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    function drawRock(rock) {
+      ctx.save();
+      ctx.translate(rock.x, rock.y);
+      ctx.rotate(rock.rotation);
+      ctx.fillStyle = "#6b7280";
+      ctx.strokeStyle = "#9ca3af";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      rock.vertices.forEach((v, idx) => {
+        if (idx === 0) ctx.moveTo(v.x, v.y);
+        else ctx.lineTo(v.x, v.y);
+      });
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawShieldItem(item) {
+      ctx.save();
+      ctx.translate(item.x, item.y);
+      const pulse = 1 + Math.sin(gameFrame * 0.15 + item.bobPhase) * 0.08;
+      ctx.scale(pulse, pulse);
+
+      ctx.fillStyle = "rgba(34, 211, 238, 0.2)";
+      ctx.strokeStyle = "#22d3ee";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(0, -14);
+      ctx.lineTo(13, -8);
+      ctx.lineTo(10, 7);
+      ctx.lineTo(0, 15);
+      ctx.lineTo(-10, 7);
+      ctx.lineTo(-13, -8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#cffafe";
+      ctx.font = "bold 12px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("🛡️", 0, 1);
+      ctx.restore();
+    }
+
+    function checkCircleRectCollision(cx, cy, cr, rx, ry, rw, rh) {
+      const closestX = Math.max(rx, Math.min(cx, rx + rw));
+      const closestY = Math.max(ry, Math.min(cy, ry + rh));
+      const dx = cx - closestX;
+      const dy = cy - closestY;
+      return dx * dx + dy * dy < cr * cr;
+    }
+
+    function drawHud() {
+      const score = dodgedRocks * POINTS_PER_DODGE;
+      ctx.save();
+      ctx.fillStyle = "rgba(17, 24, 39, 0.72)";
+      ctx.fillRect(10, 10, canvas.width - 20, 40);
+
+      ctx.fillStyle = "#f9fafb";
+      ctx.font = "bold 15px system-ui, sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText(`Điểm: ${score}`, 20, 35);
+
+      ctx.fillStyle = "#38bdf8";
+      ctx.textAlign = "center";
+      ctx.fillText(`Đá né: ${dodgedRocks} | Lv.${difficultyLevel}`, canvas.width / 2, 35);
+
+      ctx.fillStyle = "#fbbf24";
+      ctx.textAlign = "right";
+      ctx.fillText(currentPlayer || "Đá thủ", canvas.width - 20, 35);
+      ctx.restore();
+    }
+
+    function drawDarknessOverlay() {
+      if (dodgedRocks < DARK_START_ROCKS) return;
+      const intensity = Math.min(0.62, 0.25 + (dodgedRocks - DARK_START_ROCKS) * 0.005);
+      const grad = ctx.createRadialGradient(
+        player.x,
+        player.y,
+        35,
+        player.x,
+        player.y,
+        210
+      );
+      grad.addColorStop(0, "rgba(17, 24, 39, 0)");
+      grad.addColorStop(1, `rgba(10, 15, 28, ${intensity.toFixed(2)})`);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
+
+    function triggerGameOver() {
+      isPlaying = false;
+      SoundEngine.setMode("gameover");
+      SoundEngine.sfxGameOver();
+
+      const finalScore = dodgedRocks * POINTS_PER_DODGE;
+      saveScore(currentPlayer, finalScore);
+      renderLeaderboard(currentPlayer, finalScore);
+
+      roastQuote.textContent = getRoastByScore(finalScore);
+      finalScoreText.textContent = `${currentPlayer} đạt ${finalScore} điểm (né được ${dodgedRocks} đá)`;
+      gameOverScreen.classList.remove("hidden");
+    }
+
+    function update() {
+      if (!isPlaying) return;
+      gameFrame++;
+
+      if (player.moveLeft) player.x -= player.speed;
+      if (player.moveRight) player.x += player.speed;
+      const halfW = player.width / 2 + 4;
+      player.x = Math.max(halfW, Math.min(canvas.width - halfW, player.x));
+
+      spawnTimer--;
+      if (spawnTimer <= 0) {
+        createRock();
+        const minInterval = Math.max(14, 34 - difficultyLevel * 2);
+        spawnTimer = minInterval + Math.floor(Math.random() * 12);
+      }
+
+      if (shieldDropCooldown > 0) {
+        shieldDropCooldown--;
+      } else if (shields.length === 0 && Math.random() < 0.0035) {
+        createShield();
+        shieldDropCooldown = 420;
+      }
+
+      const pLeft = player.x - player.width / 2 + 4;
+      const pTop = player.y - player.height / 2 + 4;
+      const pW = player.width - 8;
+      const pH = player.height - 8;
+
+      for (let i = shields.length - 1; i >= 0; i--) {
+        const s = shields[i];
+        s.y += s.vy;
+        s.x += Math.sin(gameFrame * 0.08 + s.bobPhase) * 0.8;
+
+        if (checkCircleRectCollision(s.x, s.y, s.radius * 0.85, pLeft, pTop, pW, pH)) {
+          shieldUntilTime = performance.now() + SHIELD_DURATION_MS;
+          shields.splice(i, 1);
+          SoundEngine.sfxShield();
+          showToast("🛡️ Có khiên! Bảo vệ 3s!", "shield");
+          continue;
+        }
+        if (s.y - s.radius > canvas.height + 20) {
+          shields.splice(i, 1);
+        }
+      }
+
+      for (let i = rocks.length - 1; i >= 0; i--) {
+        const r = rocks[i];
+        r.age++;
+        r.y += r.vy;
+        r.rotation += r.vRot;
+        if (r.swayAmp > 0) {
+          r.x = r.baseX + Math.sin(r.age * r.swayFreq + r.swayPhase) * r.swayAmp;
+          r.x = Math.max(r.radius + 8, Math.min(canvas.width - r.radius - 8, r.x));
+        }
+
+        if (checkCircleRectCollision(r.x, r.y, r.radius * 0.82, pLeft, pTop, pW, pH)) {
+          if (isShieldActive()) {
+            rocks.splice(i, 1);
+            SoundEngine.sfxBlock();
+            showToast("⚡ Khiên chặn đá!", "shield");
+            continue;
+          } else {
+            triggerGameOver();
+            return;
+          }
+        }
+
+        if (!r.passed && r.y - r.radius > player.y + player.height / 2) {
+          r.passed = true;
+          dodgedRocks++;
+          SoundEngine.sfxDodge();
+
+          if (dodgedRocks === SWAY_START_ROCKS) {
+            showToast("🌊 Đá bắt đầu lắc lư rồi đấy!", "danger");
+          } else if (dodgedRocks === DARK_START_ROCKS) {
+            showToast("🌑 Tối sầm lại rồi! Cẩn thận!", "danger");
+          }
+
+          const newLevel = Math.floor(dodgedRocks / ROCKS_PER_LEVEL) + 1;
+          if (newLevel > difficultyLevel) {
+            difficultyLevel = newLevel;
+            SoundEngine.sfxLevelUp();
+            showToast(`⚡ Tăng cấp độ Lv.${difficultyLevel}!`, "");
+          }
+
+          checkLiveRankChange();
+        }
+
+        if (r.y - r.radius > canvas.height + 30) {
+          rocks.splice(i, 1);
+        }
+      }
+    }
+
+    function render() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.06)";
+      ctx.lineWidth = 1;
+      for (let gx = 40; gx < canvas.width; gx += 40) {
+        ctx.beginPath();
+        ctx.moveTo(gx, 0);
+        ctx.lineTo(gx, canvas.height);
+        ctx.stroke();
+      }
+
+      shields.forEach(drawShieldItem);
+      rocks.forEach(drawRock);
+      drawPlayer();
+      drawDarknessOverlay();
+      drawHud();
+    }
+
+    function gameLoop() {
+      update();
+      render();
+      requestAnimationFrame(gameLoop);
+    }
+
+    function startNewRun() {
+      const rawName = playerNameInput.value.trim();
+      currentPlayer = rawName || "Đá thủ ẩn danh";
+      startScreen.classList.add("hidden");
+      gameOverScreen.classList.add("hidden");
+
+      resetGameState();
+      isPlaying = true;
+      SoundEngine.unlock();
+      SoundEngine.setMode("game");
+      renderLeaderboard();
+    }
+
+    startBtn.addEventListener("click", startNewRun);
+    restartBtn.addEventListener("click", startNewRun);
+
+    changeNameBtn.addEventListener("click", () => {
+      isPlaying = false;
+      gameOverScreen.classList.add("hidden");
+      startScreen.classList.remove("hidden");
+      SoundEngine.setMode("lobby");
+      playerNameInput.focus();
+    });
+
+    playerNameInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") startNewRun();
+    });
+
+    window.addEventListener("keydown", (e) => {
+      SoundEngine.unlock();
+      const key = e.key.toLowerCase();
+      if (key === "a" || e.key === "ArrowLeft") {
+        player.moveLeft = true;
+        if (isPlaying) e.preventDefault();
+      } else if (key === "d" || e.key === "ArrowRight") {
+        player.moveRight = true;
+        if (isPlaying) e.preventDefault();
+      } else if (key === "m" && document.activeElement !== playerNameInput) {
+        const tracks = SoundEngine.getTracks();
+        const nextIdx = (SoundEngine.getActiveIndex() + 1 + tracks.length) % tracks.length;
+        const name = SoundEngine.selectTrack(nextIdx);
+        syncAudioUi();
+        if (name) showToast(`🎵 ${name}`, "rank-up");
+      }
+    });
+
+    window.addEventListener("keyup", (e) => {
+      const key = e.key.toLowerCase();
+      if (key === "a" || e.key === "ArrowLeft") player.moveLeft = false;
+      if (key === "d" || e.key === "ArrowRight") player.moveRight = false;
+    });
+
+    function handlePointerMove(clientX) {
+      if (!isPlaying) return;
+      const rect = canvas.getBoundingClientRect();
+      const relX = clientX - rect.left;
+      const halfW = player.width / 2 + 4;
+      player.x = Math.max(halfW, Math.min(canvas.width - halfW, relX));
+    }
+
+    canvas.addEventListener("pointerdown", (e) => {
+      SoundEngine.unlock();
+      handlePointerMove(e.clientX);
+    });
+
+    canvas.addEventListener("pointermove", (e) => {
+      if (e.buttons > 0 || e.pointerType === "touch") {
+        handlePointerMove(e.clientX);
+      }
+    });
+
+    renderLeaderboard();
+    syncAudioUi();
+    requestAnimationFrame(gameLoop);
+  </script>
+</body>
+</html>
