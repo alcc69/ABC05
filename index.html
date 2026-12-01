@@ -392,8 +392,11 @@
   </div>
 
   <script>
-    const SHARED_BIN_ID = "";
-    const SHARED_API_KEY = "";
+    const SHARED_DB_URL = "https://alcc69-88a76-default-rtdb.firebaseio.com";
+    const FALLBACK_DB_URLS = [
+      "https://alcc69-88a76-default-rtdb.firebaseio.com",
+      "https://alcc69-88a76-default-rtdb.asia-southeast1.firebasedatabase.app"
+    ];
 
     const canvas = document.getElementById("game");
     const ctx = canvas.getContext("2d");
@@ -415,7 +418,7 @@
     const musicSelect = document.getElementById("musicSelect");
     const audioFileInput = document.getElementById("audioFileInput");
 
-    const STORAGE_KEY = "alcc1_top10_scores_v3";
+    const STORAGE_KEY = "alcc1_top10_scores_v4";
     const POINTS_PER_DODGE = 10;
     const ROCKS_PER_LEVEL = 20;
     const SWAY_START_ROCKS = 50;
@@ -433,6 +436,7 @@
     let shieldUntilTime = 0;
     let shieldDropCooldown = 0;
     let sharedScoresCache = null;
+    let resolvedDbUrl = null;
 
     charButtons.forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -787,8 +791,22 @@
       return "Được đấy!";
     }
 
+    function getDbCandidates() {
+      const primary = SHARED_DB_URL.trim().replace(/\/+$/, "");
+      const list = [];
+      if (primary) list.push(primary);
+      for (const u of FALLBACK_DB_URLS) {
+        const clean = u.trim().replace(/\/+$/, "");
+        if (clean && !list.includes(clean)) list.push(clean);
+      }
+      if (resolvedDbUrl) {
+        return [resolvedDbUrl, ...list.filter((x) => x !== resolvedDbUrl)];
+      }
+      return list;
+    }
+
     function hasSharedBoard() {
-      return Boolean(SHARED_BIN_ID.trim() && SHARED_API_KEY.trim());
+      return getDbCandidates().length > 0;
     }
 
     function normalizeTop10(list) {
@@ -823,48 +841,48 @@
     }
 
     async function fetchSharedScores() {
-      if (!hasSharedBoard()) {
+      const candidates = getDbCandidates();
+      if (candidates.length === 0) {
         rankStatus.textContent = "BXH thiết bị này";
         return getLocalScores();
       }
-      rankStatus.textContent = "Đang cập nhật BXH chung...";
-      try {
-        const res = await fetch(`https://api.jsonbin.io/v3/b/${encodeURIComponent(SHARED_BIN_ID)}/latest`, {
-          headers: { "X-Master-Key": SHARED_API_KEY },
-          cache: "no-store"
-        });
-        if (!res.ok) throw new Error("Fetch failed");
-        const data = await res.json();
-        const remoteList = normalizeTop10(data && data.record ? data.record.scores : []);
-        sharedScoresCache = remoteList;
-        setLocalScores(remoteList);
-        rankStatus.textContent = "BXH chung — ai chơi cũng cập nhật";
-        return remoteList;
-      } catch {
-        rankStatus.textContent = "BXH tạm (mất kết nối BXH chung)";
-        return getLocalScores();
+      rankStatus.textContent = "Đang tải BXH mọi thiết bị...";
+      for (const baseUrl of candidates) {
+        try {
+          const res = await fetch(`${baseUrl}/alcc1_top10.json`, { cache: "no-store" });
+          if (!res.ok) continue;
+          const data = await res.json();
+          resolvedDbUrl = baseUrl;
+          const remoteList = normalizeTop10(Array.isArray(data) ? data : []);
+          sharedScoresCache = remoteList;
+          setLocalScores(remoteList);
+          rankStatus.textContent = "BXH chung mọi thiết bị";
+          return remoteList;
+        } catch {}
       }
+      rankStatus.textContent = "BXH tạm (kiểm tra Rules/mạng)";
+      return getLocalScores();
     }
 
     async function pushSharedScores(top10) {
-      if (!hasSharedBoard()) return false;
-      try {
-        const res = await fetch(`https://api.jsonbin.io/v3/b/${encodeURIComponent(SHARED_BIN_ID)}`, {
-          method: "PUT",
-          headers: {
-            "Content-Type": "application/json",
-            "X-Master-Key": SHARED_API_KEY
-          },
-          body: JSON.stringify({ scores: top10 })
-        });
-        if (!res.ok) throw new Error("Push failed");
-        sharedScoresCache = top10;
-        rankStatus.textContent = "BXH chung — ai chơi cũng cập nhật";
-        return true;
-      } catch {
-        rankStatus.textContent = "BXH tạm (chưa đồng bộ được)";
-        return false;
+      const candidates = getDbCandidates();
+      if (candidates.length === 0) return false;
+      for (const baseUrl of candidates) {
+        try {
+          const res = await fetch(`${baseUrl}/alcc1_top10.json`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(top10)
+          });
+          if (!res.ok) continue;
+          resolvedDbUrl = baseUrl;
+          sharedScoresCache = top10;
+          rankStatus.textContent = "BXH chung mọi thiết bị";
+          return true;
+        } catch {}
       }
+      rankStatus.textContent = "BXH tạm (chưa lưu lên BXH chung)";
+      return false;
     }
 
     async function submitScoreShared(name, score) {
@@ -1055,7 +1073,6 @@
       }
 
       if (selectedCharacter === "girl") {
-        // Tóc sau + đuôi tóc nữ
         ctx.fillStyle = "#f472b6";
         ctx.beginPath();
         ctx.arc(0, -height / 2 + 10, 10.5, 0, Math.PI * 2);
@@ -1066,25 +1083,21 @@
         ctx.quadraticCurveTo(7, -height / 2 + 22, 8, -height / 2 + 14);
         ctx.fill();
 
-        // Đầu & mặt
         ctx.fillStyle = "#fde68a";
         ctx.beginPath();
         ctx.arc(0, -height / 2 + 10, 7.5, 0, Math.PI * 2);
         ctx.fill();
 
-        // Mái tóc trước
         ctx.fillStyle = "#f472b6";
         ctx.beginPath();
         ctx.arc(0, -height / 2 + 8, 7.8, Math.PI, Math.PI * 2);
         ctx.fill();
 
-        // Áo
         ctx.fillStyle = "#ec4899";
         ctx.beginPath();
         ctx.roundRect(-8.5, -height / 2 + 18, 17, 15, 4);
         ctx.fill();
 
-        // Chân
         ctx.strokeStyle = "#f9fafb";
         ctx.lineWidth = 3;
         ctx.lineCap = "round";
@@ -1095,60 +1108,107 @@
         ctx.lineTo(5 + stride, height / 2);
         ctx.stroke();
       } else if (selectedCharacter === "dog") {
-        // Đuôi chó vẫy
-        const tailWag = Math.sin(gameFrame * 0.28) * 6;
-        ctx.strokeStyle = "#d97706";
-        ctx.lineWidth = 3.5;
+        // Đuôi chó vẫy ngang qua lại như vẫy tay chào
+        const wagSpeed = isMoving ? 0.55 : 0.32;
+        const tailWaveX = Math.sin(gameFrame * wagSpeed) * 9.5;
+        const tailBobY = Math.abs(Math.cos(gameFrame * wagSpeed)) * -3.5;
+
+        ctx.save();
+        ctx.translate(0, -height / 2 + 28);
+        ctx.strokeStyle = "#b45309";
+        ctx.lineWidth = 4.2;
         ctx.lineCap = "round";
         ctx.beginPath();
-        ctx.moveTo(-8, -height / 2 + 26);
-        ctx.quadraticCurveTo(-18, -height / 2 + 18, -16 + tailWag, -height / 2 + 11);
+        ctx.moveTo(0, 0);
+        ctx.quadraticCurveTo(tailWaveX * 0.55, 5 + tailBobY * 0.4, tailWaveX, 10 + tailBobY);
         ctx.stroke();
 
-        // Thân chó
-        ctx.fillStyle = "#d97706";
-        ctx.beginPath();
-        ctx.roundRect(-9.5, -height / 2 + 18, 19, 15, 5);
-        ctx.fill();
-
-        // Vòng cổ
-        ctx.fillStyle = "#ef4444";
-        ctx.fillRect(-8.5, -height / 2 + 17, 17, 3);
-
-        // Đầu chó + tai cún
-        ctx.fillStyle = "#f59e0b";
-        ctx.beginPath();
-        ctx.arc(0, -height / 2 + 10, 9, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = "#92400e";
-        ctx.beginPath();
-        ctx.ellipse(-8.5, -height / 2 + 11, 3.5, 6.5, 0.25, 0, Math.PI * 2);
-        ctx.ellipse(8.5, -height / 2 + 11, 3.5, 6.5, -0.25, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Mõm & mũi
+        // Đầu chóp đuôi giống bàn tay nhỏ vẫy
         ctx.fillStyle = "#fef3c7";
         ctx.beginPath();
-        ctx.ellipse(0, -height / 2 + 12.5, 4.5, 3.2, 0, 0, Math.PI * 2);
+        ctx.arc(tailWaveX, 10 + tailBobY, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Thân cún tròn bầu
+        ctx.fillStyle = "#d97706";
+        ctx.beginPath();
+        ctx.roundRect(-9, -height / 2 + 18, 18, 14, 6);
+        ctx.fill();
+
+        // Yếm kem trước ngực
+        ctx.fillStyle = "#fef3c7";
+        ctx.beginPath();
+        ctx.ellipse(0, -height / 2 + 23, 5.2, 5.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Vòng cổ đỏ + chuông vàng
+        ctx.fillStyle = "#ef4444";
+        ctx.fillRect(-8, -height / 2 + 17.5, 16, 3);
+        ctx.fillStyle = "#facc15";
+        ctx.beginPath();
+        ctx.arc(0, -height / 2 + 20.5, 2.3, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Tai cún vểnh nhẹ
+        ctx.fillStyle = "#92400e";
+        ctx.beginPath();
+        ctx.ellipse(-9.5, -height / 2 + 8.5, 3.6, 6.8, -0.35, 0, Math.PI * 2);
+        ctx.ellipse(9.5, -height / 2 + 8.5, 3.6, 6.8, 0.35, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Đầu cún
+        ctx.fillStyle = "#f59e0b";
+        ctx.beginPath();
+        ctx.arc(0, -height / 2 + 10, 9.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Đốm nâu trên mắt trái
+        ctx.fillStyle = "#b45309";
+        ctx.beginPath();
+        ctx.arc(-4, -height / 2 + 8.5, 3.6, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Mắt long lanh + má hồng
+        ctx.fillStyle = "#111827";
+        ctx.beginPath();
+        ctx.arc(-3.6, -height / 2 + 9, 1.8, 0, Math.PI * 2);
+        ctx.arc(3.8, -height / 2 + 9, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(-4.1, -height / 2 + 8.4, 0.7, 0, Math.PI * 2);
+        ctx.arc(3.3, -height / 2 + 8.4, 0.7, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "rgba(251, 113, 133, 0.55)";
+        ctx.beginPath();
+        ctx.arc(-6.2, -height / 2 + 12, 2.1, 0, Math.PI * 2);
+        ctx.arc(6.2, -height / 2 + 12, 2.1, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Mõm & mũi đen
+        ctx.fillStyle = "#fef3c7";
+        ctx.beginPath();
+        ctx.ellipse(0, -height / 2 + 13, 4.6, 3.1, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = "#111827";
         ctx.beginPath();
-        ctx.arc(0, -height / 2 + 11.5, 1.8, 0, Math.PI * 2);
+        ctx.ellipse(0, -height / 2 + 11.7, 2.1, 1.4, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        // 4 chân chó
+        // Chân cún
         ctx.strokeStyle = "#f59e0b";
-        ctx.lineWidth = 3;
+        ctx.lineWidth = 3.2;
         ctx.lineCap = "round";
         ctx.beginPath();
-        ctx.moveTo(-5, -height / 2 + 33);
-        ctx.lineTo(-6 - stride, height / 2);
-        ctx.moveTo(5, -height / 2 + 33);
-        ctx.lineTo(6 + stride, height / 2);
+        ctx.moveTo(-5, -height / 2 + 32);
+        ctx.lineTo(-5.5 - stride, height / 2);
+        ctx.moveTo(5, -height / 2 + 32);
+        ctx.lineTo(5.5 + stride, height / 2);
         ctx.stroke();
       } else {
-        // Nhân vật Nam mặc định
         ctx.fillStyle = "#fde68a";
         ctx.beginPath();
         ctx.arc(0, -height / 2 + 9, 8, 0, Math.PI * 2);
