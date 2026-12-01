@@ -2,6 +2,7 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ALCC1</title>
   <style>
     *, *::before, *::after {
@@ -33,6 +34,7 @@
     }
     .header-bar {
       width: 400px;
+      max-width: 100%;
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -50,9 +52,10 @@
       display: flex;
       gap: 6px;
       align-items: center;
+      flex-wrap: wrap;
     }
     .music-select {
-      max-width: 165px;
+      max-width: 175px;
       padding: 6px 8px;
       font-size: 12px;
       font-weight: 600;
@@ -88,6 +91,7 @@
       border-radius: 10px;
       touch-action: none;
       display: block;
+      max-width: 100%;
     }
     .live-toast {
       position: absolute;
@@ -131,6 +135,7 @@
       top: 50px;
       left: 0;
       width: 400px;
+      max-width: 100%;
       height: 560px;
       background: rgba(17, 24, 39, 0.94);
       border-radius: 10px;
@@ -227,6 +232,7 @@
     }
     .leaderboard {
       width: 270px;
+      max-width: 100%;
       background: #1f2937;
       border: 2px solid #374151;
       border-radius: 10px;
@@ -360,24 +366,30 @@
       let currentMode = "lobby";
       let bgTimer = null;
       let stepIndex = 0;
-      let activeTrackIndex = 0;
-      let customSrc = "";
-      let customName = "";
-      let useCustom = false;
+      let activeSynthIndex = 0;
+      let activeMediaIdx = -1;
+      let useMedia = false;
 
-      const customAudio = document.createElement("audio");
-      customAudio.loop = true;
-      customAudio.preload = "auto";
-      customAudio.volume = 0.65;
+      const mediaAudio = document.createElement("audio");
+      mediaAudio.loop = true;
+      mediaAudio.preload = "auto";
+      mediaAudio.volume = 0.65;
 
-      customAudio.addEventListener("error", () => {
-        useCustom = false;
-        customSrc = "";
-        customName = "";
+      const REPO_AUDIO_TRACKS = [
+        { name: "Nhạc 1 (nhac1.mp3.mp3)", src: "./nhac1.mp3.mp3" },
+        { name: "Nhạc 2 (nhac2.mp3.mp3)", src: "./nhac2.mp3.mp3" },
+        { name: "Nhạc 3 (nhac3.mp3.mp3)", src: "./nhac3.mp3.mp3" },
+        { name: "Nhạc 4 (nhac4.mp3.mp3)", src: "./nhac4.mp3.mp3" },
+        { name: "Nhạc 5 (nhac5.mp3.mp3)", src: "./nhac5.mp3.mp3" }
+      ];
+
+      mediaAudio.addEventListener("error", () => {
+        useMedia = false;
+        activeMediaIdx = -1;
         if (!isMuted && unlocked) restartLoop();
       });
 
-      const TRACKS = [
+      const SYNTH_TRACKS = [
         {
           name: "Midnight Lo-fi",
           tempo: 175,
@@ -483,13 +495,13 @@
           clearInterval(bgTimer);
           bgTimer = null;
         }
-        customAudio.pause();
+        mediaAudio.pause();
       }
 
       function tickLoop() {
-        if (isMuted || useCustom) return;
+        if (isMuted || useMedia) return;
         ensureContext();
-        const track = TRACKS[activeTrackIndex] || TRACKS[0];
+        const track = SYNTH_TRACKS[activeSynthIndex] || SYNTH_TRACKS[0];
         const chordIdx = Math.floor(stepIndex / 4) % track.chords.length;
         const chord = track.chords[chordIdx];
         const melFreq = track.melody[stepIndex % track.melody.length];
@@ -509,13 +521,16 @@
       function restartLoop() {
         stopLoop();
         if (isMuted) return;
-        if (useCustom && customSrc) {
-          if (customAudio.src !== customSrc) customAudio.src = customSrc;
-          customAudio.play().catch(() => {});
+        if (useMedia && REPO_AUDIO_TRACKS[activeMediaIdx]) {
+          const targetSrc = REPO_AUDIO_TRACKS[activeMediaIdx].src;
+          if (!mediaAudio.src.endsWith(targetSrc.replace("./", "/")) && mediaAudio.src !== targetSrc) {
+            mediaAudio.src = targetSrc;
+          }
+          mediaAudio.play().catch(() => {});
           return;
         }
         ensureContext();
-        const track = TRACKS[activeTrackIndex] || TRACKS[0];
+        const track = SYNTH_TRACKS[activeSynthIndex] || SYNTH_TRACKS[0];
         const intervalMs = currentMode === "gameover" ? Math.round(track.tempo * 1.35) : track.tempo;
         tickLoop();
         bgTimer = setInterval(tickLoop, intervalMs);
@@ -526,14 +541,26 @@
         if (unlocked && !isMuted) restartLoop();
       }
 
-      function selectTrack(idx) {
-        if (idx >= 0 && idx < TRACKS.length) {
-          activeTrackIndex = idx;
-          useCustom = false;
-          stepIndex = 0;
-          ensureContext();
-          if (!isMuted) restartLoop();
-          return TRACKS[idx].name;
+      function selectByValue(val) {
+        if (val.startsWith("media:")) {
+          const idx = Number(val.split(":")[1]);
+          if (REPO_AUDIO_TRACKS[idx]) {
+            activeMediaIdx = idx;
+            useMedia = true;
+            ensureContext();
+            if (!isMuted) restartLoop();
+            return REPO_AUDIO_TRACKS[idx].name;
+          }
+        } else if (val.startsWith("synth:")) {
+          const idx = Number(val.split(":")[1]);
+          if (SYNTH_TRACKS[idx]) {
+            activeSynthIndex = idx;
+            useMedia = false;
+            stepIndex = 0;
+            ensureContext();
+            if (!isMuted) restartLoop();
+            return SYNTH_TRACKS[idx].name;
+          }
         }
         return "";
       }
@@ -542,13 +569,13 @@
         if (!file) return "";
         const url = URL.createObjectURL(file);
         const cleanName = file.name.replace(/\.[^/.]+$/, "");
-        customSrc = url;
-        customName = cleanName;
-        useCustom = true;
+        REPO_AUDIO_TRACKS.unshift({ name: `📁 ${cleanName}`, src: url });
+        activeMediaIdx = 0;
+        useMedia = true;
         if (!isMuted) {
           stopLoop();
-          customAudio.src = url;
-          customAudio.play().catch(() => {});
+          mediaAudio.src = url;
+          mediaAudio.play().catch(() => {});
         }
         return cleanName;
       }
@@ -564,18 +591,22 @@
         return isMuted;
       }
 
+      function getSelectedValue() {
+        return useMedia && activeMediaIdx >= 0 ? `media:${activeMediaIdx}` : `synth:${activeSynthIndex}`;
+      }
+
       return {
         unlock: () => {
           ensureContext();
-          if (!isMuted && !bgTimer && !useCustom) restartLoop();
+          if (!isMuted && !bgTimer && !useMedia) restartLoop();
         },
         setMode,
-        selectTrack,
+        selectByValue,
         loadFile,
         toggleMute,
-        getTracks: () => TRACKS,
-        getActiveIndex: () => (useCustom ? -1 : activeTrackIndex),
-        getCustomName: () => (useCustom ? customName : ""),
+        getSelectedValue,
+        getMediaTracks: () => REPO_AUDIO_TRACKS,
+        getSynthTracks: () => SYNTH_TRACKS,
         isMuted: () => isMuted,
         sfxDodge: () => {
           ensureContext();
@@ -609,29 +640,34 @@
     function syncAudioUi() {
       soundToggle.textContent = SoundEngine.isMuted() ? "🔇 Tắt" : "🔊 Bật";
       musicSelect.innerHTML = "";
-      SoundEngine.getTracks().forEach((t, idx) => {
+
+      const mediaGroup = document.createElement("optgroup");
+      mediaGroup.label = "File nhạc";
+      SoundEngine.getMediaTracks().forEach((t, idx) => {
         const opt = document.createElement("option");
-        opt.value = String(idx);
+        opt.value = `media:${idx}`;
         opt.textContent = t.name;
-        musicSelect.appendChild(opt);
+        mediaGroup.appendChild(opt);
       });
-      const customLabel = SoundEngine.getCustomName();
-      if (customLabel) {
+
+      const synthGroup = document.createElement("optgroup");
+      synthGroup.label = "Nhạc nền có sẵn";
+      SoundEngine.getSynthTracks().forEach((t, idx) => {
         const opt = document.createElement("option");
-        opt.value = "custom";
-        opt.textContent = `📁 ${customLabel}`;
-        musicSelect.appendChild(opt);
-        musicSelect.value = "custom";
-      } else {
-        musicSelect.value = String(SoundEngine.getActiveIndex());
-      }
+        opt.value = `synth:${idx}`;
+        opt.textContent = t.name;
+        synthGroup.appendChild(opt);
+      });
+
+      musicSelect.appendChild(mediaGroup);
+      musicSelect.appendChild(synthGroup);
+      musicSelect.value = SoundEngine.getSelectedValue();
     }
 
     musicSelect.addEventListener("change", () => {
-      if (musicSelect.value === "custom") return;
-      const name = SoundEngine.selectTrack(Number(musicSelect.value));
+      const label = SoundEngine.selectByValue(musicSelect.value);
       syncAudioUi();
-      if (name) showToast(`🎵 ${name}`, "rank-up");
+      if (label) showToast(`🎵 ${label}`, "rank-up");
     });
 
     soundToggle.addEventListener("click", () => {
@@ -1135,11 +1171,15 @@
         player.moveRight = true;
         if (isPlaying) e.preventDefault();
       } else if (key === "m" && document.activeElement !== playerNameInput) {
-        const tracks = SoundEngine.getTracks();
-        const nextIdx = (SoundEngine.getActiveIndex() + 1 + tracks.length) % tracks.length;
-        const name = SoundEngine.selectTrack(nextIdx);
-        syncAudioUi();
-        if (name) showToast(`🎵 ${name}`, "rank-up");
+        const opts = Array.from(musicSelect.options);
+        const curIdx = opts.findIndex((o) => o.value === musicSelect.value);
+        const nextOpt = opts[(curIdx + 1) % opts.length];
+        if (nextOpt) {
+          musicSelect.value = nextOpt.value;
+          const label = SoundEngine.selectByValue(nextOpt.value);
+          syncAudioUi();
+          if (label) showToast(`🎵 ${label}`, "rank-up");
+        }
       }
     });
 
