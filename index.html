@@ -17,24 +17,27 @@
       background: #111827;
       color: #f9fafb;
       font-family: system-ui, -apple-system, sans-serif;
-      padding: 20px;
+      padding: 16px;
     }
     .container {
       display: flex;
-      gap: 24px;
+      gap: 20px;
       align-items: flex-start;
       flex-wrap: wrap;
       justify-content: center;
+      width: 100%;
+      max-width: 720px;
     }
     .game-wrapper {
       position: relative;
       display: flex;
       flex-direction: column;
       align-items: center;
+      width: 100%;
+      max-width: 400px;
     }
     .header-bar {
-      width: 400px;
-      max-width: 100%;
+      width: 100%;
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -91,7 +94,9 @@
       border-radius: 10px;
       touch-action: none;
       display: block;
-      max-width: 100%;
+      width: 100%;
+      height: auto;
+      max-width: 400px;
     }
     .live-toast {
       position: absolute;
@@ -134,16 +139,15 @@
       position: absolute;
       top: 50px;
       left: 0;
-      width: 400px;
-      max-width: 100%;
-      height: 560px;
+      width: 100%;
+      height: calc(100% - 50px);
       background: rgba(17, 24, 39, 0.94);
       border-radius: 10px;
       display: flex;
       flex-direction: column;
       justify-content: center;
       align-items: center;
-      padding: 24px;
+      padding: 20px;
       text-align: center;
       z-index: 10;
     }
@@ -151,16 +155,46 @@
       display: none;
     }
     .overlay h2 {
-      margin: 0 0 10px 0;
-      font-size: 26px;
+      margin: 0 0 8px 0;
+      font-size: 25px;
     }
     .overlay p {
-      margin: 0 0 16px 0;
+      margin: 0 0 12px 0;
       color: #9ca3af;
       font-size: 14px;
     }
+    .char-picker {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      margin-bottom: 14px;
+      width: 100%;
+      max-width: 320px;
+    }
+    .char-btn {
+      flex: 1;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid #4b5563;
+      background: #1f2937;
+      color: #e5e7eb;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .char-btn:hover {
+      border-color: #38bdf8;
+      background: #273449;
+    }
+    .char-btn.active {
+      border-color: #38bdf8;
+      background: rgba(56, 189, 248, 0.22);
+      color: #ffffff;
+      box-shadow: 0 0 0 1px #38bdf8;
+    }
     .controls-hint {
-      margin-top: 18px;
+      margin-top: 16px;
       padding: 10px 14px;
       background: rgba(56, 189, 248, 0.12);
       border: 1px solid rgba(56, 189, 248, 0.35);
@@ -203,7 +237,7 @@
       display: inline-block;
     }
     input[type="text"] {
-      width: 80%;
+      width: 85%;
       padding: 10px 14px;
       font-size: 16px;
       border-radius: 8px;
@@ -245,21 +279,33 @@
       background: #4b5563;
     }
     .leaderboard {
-      width: 270px;
-      max-width: 100%;
+      width: 100%;
+      max-width: 400px;
       background: #1f2937;
       border: 2px solid #374151;
       border-radius: 10px;
-      padding: 18px;
-      margin-top: 50px;
+      padding: 16px;
+      margin-top: 8px;
+    }
+    @media (min-width: 720px) {
+      .leaderboard {
+        width: 270px;
+        margin-top: 50px;
+      }
     }
     .leaderboard h2 {
-      margin: 0 0 14px 0;
+      margin: 0 0 12px 0;
       font-size: 18px;
       text-align: center;
       color: #fbbf24;
       border-bottom: 1px solid #374151;
       padding-bottom: 10px;
+    }
+    .rank-status {
+      font-size: 11px;
+      color: #9ca3af;
+      text-align: center;
+      margin-bottom: 10px;
     }
     .rank-list {
       list-style: none;
@@ -314,7 +360,12 @@
 
       <div id="startScreen" class="overlay">
         <h2>Chào mừng đến ALCC1</h2>
-        <p>Nhập tên của bạn để lưu vào bảng xếp hạng</p>
+        <p>Chọn nhân vật & nhập tên để lưu BXH</p>
+        <div class="char-picker" role="group" aria-label="Chọn nhân vật">
+          <button type="button" class="char-btn active" data-char="boy">🧑 Nam</button>
+          <button type="button" class="char-btn" data-char="girl">👩 Nữ</button>
+          <button type="button" class="char-btn" data-char="dog">🐶 Chó</button>
+        </div>
         <input type="text" id="playerNameInput" placeholder="Tên người chơi..." maxlength="15" />
         <button id="startBtn" class="main-btn">Chan đê!</button>
         <div class="controls-hint">
@@ -335,16 +386,21 @@
 
     <div class="leaderboard">
       <h2>🏆 TOP 10 ĐÁ THỦ</h2>
+      <div id="rankStatus" class="rank-status">BXH thiết bị này</div>
       <ul id="rankList" class="rank-list"></ul>
     </div>
   </div>
 
   <script>
+    const SHARED_BIN_ID = "";
+    const SHARED_API_KEY = "";
+
     const canvas = document.getElementById("game");
     const ctx = canvas.getContext("2d");
 
     const startScreen = document.getElementById("startScreen");
     const gameOverScreen = document.getElementById("gameOverScreen");
+    const charButtons = Array.from(document.querySelectorAll(".char-btn"));
     const playerNameInput = document.getElementById("playerNameInput");
     const startBtn = document.getElementById("startBtn");
     const restartBtn = document.getElementById("restartBtn");
@@ -353,6 +409,7 @@
     const roastQuote = document.getElementById("roastQuote");
     const top10Banner = document.getElementById("top10Banner");
     const rankList = document.getElementById("rankList");
+    const rankStatus = document.getElementById("rankStatus");
     const liveToast = document.getElementById("liveToast");
     const soundToggle = document.getElementById("soundToggle");
     const musicSelect = document.getElementById("musicSelect");
@@ -365,6 +422,7 @@
     const DARK_START_ROCKS = 100;
     const SHIELD_DURATION_MS = 3000;
 
+    let selectedCharacter = "boy";
     let currentPlayer = "";
     let isPlaying = false;
     let currentLiveRank = null;
@@ -374,6 +432,14 @@
     let gameFrame = 0;
     let shieldUntilTime = 0;
     let shieldDropCooldown = 0;
+    let sharedScoresCache = null;
+
+    charButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        selectedCharacter = btn.dataset.char || "boy";
+        charButtons.forEach((b) => b.classList.toggle("active", b === btn));
+      });
+    });
 
     const SoundEngine = (() => {
       let ctxAudio = null;
@@ -721,23 +787,94 @@
       return "Được đấy!";
     }
 
-    function getScores() {
+    function hasSharedBoard() {
+      return Boolean(SHARED_BIN_ID.trim() && SHARED_API_KEY.trim());
+    }
+
+    function normalizeTop10(list) {
+      if (!Array.isArray(list)) return [];
+      return [...list]
+        .filter((item) => item && typeof item.name === "string" && typeof item.score === "number")
+        .sort((a, b) => b.score - a.score || (a.date || 0) - (b.date || 0))
+        .slice(0, 10);
+    }
+
+    function getLocalScores() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         const parsed = raw ? JSON.parse(raw) : [];
-        return Array.isArray(parsed) ? parsed : [];
+        return normalizeTop10(parsed);
       } catch {
         return [];
       }
     }
 
-    function saveScore(name, score) {
-      const scores = getScores();
+    function setLocalScores(list) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(normalizeTop10(list)));
+      } catch {}
+    }
+
+    function getScores() {
+      if (hasSharedBoard() && Array.isArray(sharedScoresCache)) {
+        return sharedScoresCache;
+      }
+      return getLocalScores();
+    }
+
+    async function fetchSharedScores() {
+      if (!hasSharedBoard()) {
+        rankStatus.textContent = "BXH thiết bị này";
+        return getLocalScores();
+      }
+      rankStatus.textContent = "Đang cập nhật BXH chung...";
+      try {
+        const res = await fetch(`https://api.jsonbin.io/v3/b/${encodeURIComponent(SHARED_BIN_ID)}/latest`, {
+          headers: { "X-Master-Key": SHARED_API_KEY },
+          cache: "no-store"
+        });
+        if (!res.ok) throw new Error("Fetch failed");
+        const data = await res.json();
+        const remoteList = normalizeTop10(data && data.record ? data.record.scores : []);
+        sharedScoresCache = remoteList;
+        setLocalScores(remoteList);
+        rankStatus.textContent = "BXH chung — ai chơi cũng cập nhật";
+        return remoteList;
+      } catch {
+        rankStatus.textContent = "BXH tạm (mất kết nối BXH chung)";
+        return getLocalScores();
+      }
+    }
+
+    async function pushSharedScores(top10) {
+      if (!hasSharedBoard()) return false;
+      try {
+        const res = await fetch(`https://api.jsonbin.io/v3/b/${encodeURIComponent(SHARED_BIN_ID)}`, {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            "X-Master-Key": SHARED_API_KEY
+          },
+          body: JSON.stringify({ scores: top10 })
+        });
+        if (!res.ok) throw new Error("Push failed");
+        sharedScoresCache = top10;
+        rankStatus.textContent = "BXH chung — ai chơi cũng cập nhật";
+        return true;
+      } catch {
+        rankStatus.textContent = "BXH tạm (chưa đồng bộ được)";
+        return false;
+      }
+    }
+
+    async function submitScoreShared(name, score) {
+      const latestBase = hasSharedBoard() ? await fetchSharedScores() : getLocalScores();
       const entry = { name, score, date: Date.now() };
-      scores.push(entry);
-      scores.sort((a, b) => b.score - a.score || a.date - b.date);
-      const top10 = scores.slice(0, 10);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(top10));
+      const top10 = normalizeTop10([...latestBase, entry]);
+      setLocalScores(top10);
+      if (hasSharedBoard()) {
+        await pushSharedScores(top10);
+      }
       const idx = top10.findIndex((item) => item.date === entry.date && item.name === name && item.score === score);
       return { top10, rank: idx >= 0 ? idx + 1 : null };
     }
@@ -893,6 +1030,9 @@
 
     function drawPlayer() {
       const { x, y, width, height } = player;
+      const isMoving = player.moveLeft || player.moveRight;
+      const stride = isMoving ? Math.sin(gameFrame * 0.35) * 4 : 0;
+
       ctx.save();
       ctx.translate(x, y);
 
@@ -914,26 +1054,126 @@
         ctx.restore();
       }
 
-      ctx.fillStyle = "#fde68a";
-      ctx.beginPath();
-      ctx.arc(0, -height / 2 + 9, 8, 0, Math.PI * 2);
-      ctx.fill();
+      if (selectedCharacter === "girl") {
+        // Tóc sau + đuôi tóc nữ
+        ctx.fillStyle = "#f472b6";
+        ctx.beginPath();
+        ctx.arc(0, -height / 2 + 10, 10.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(8, -height / 2 + 8);
+        ctx.quadraticCurveTo(19, -height / 2 + 16, 14, -height / 2 + 27);
+        ctx.quadraticCurveTo(7, -height / 2 + 22, 8, -height / 2 + 14);
+        ctx.fill();
 
-      ctx.fillStyle = "#38bdf8";
-      ctx.beginPath();
-      ctx.roundRect(-9, -height / 2 + 18, 18, 15, 4);
-      ctx.fill();
+        // Đầu & mặt
+        ctx.fillStyle = "#fde68a";
+        ctx.beginPath();
+        ctx.arc(0, -height / 2 + 10, 7.5, 0, Math.PI * 2);
+        ctx.fill();
 
-      const stride = (player.moveLeft || player.moveRight) ? Math.sin(gameFrame * 0.35) * 4 : 0;
-      ctx.strokeStyle = "#f9fafb";
-      ctx.lineWidth = 3;
-      ctx.lineCap = "round";
-      ctx.beginPath();
-      ctx.moveTo(-4, -height / 2 + 33);
-      ctx.lineTo(-5 - stride, height / 2);
-      ctx.moveTo(4, -height / 2 + 33);
-      ctx.lineTo(5 + stride, height / 2);
-      ctx.stroke();
+        // Mái tóc trước
+        ctx.fillStyle = "#f472b6";
+        ctx.beginPath();
+        ctx.arc(0, -height / 2 + 8, 7.8, Math.PI, Math.PI * 2);
+        ctx.fill();
+
+        // Áo
+        ctx.fillStyle = "#ec4899";
+        ctx.beginPath();
+        ctx.roundRect(-8.5, -height / 2 + 18, 17, 15, 4);
+        ctx.fill();
+
+        // Chân
+        ctx.strokeStyle = "#f9fafb";
+        ctx.lineWidth = 3;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(-4, -height / 2 + 33);
+        ctx.lineTo(-5 - stride, height / 2);
+        ctx.moveTo(4, -height / 2 + 33);
+        ctx.lineTo(5 + stride, height / 2);
+        ctx.stroke();
+      } else if (selectedCharacter === "dog") {
+        // Đuôi chó vẫy
+        const tailWag = Math.sin(gameFrame * 0.28) * 6;
+        ctx.strokeStyle = "#d97706";
+        ctx.lineWidth = 3.5;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(-8, -height / 2 + 26);
+        ctx.quadraticCurveTo(-18, -height / 2 + 18, -16 + tailWag, -height / 2 + 11);
+        ctx.stroke();
+
+        // Thân chó
+        ctx.fillStyle = "#d97706";
+        ctx.beginPath();
+        ctx.roundRect(-9.5, -height / 2 + 18, 19, 15, 5);
+        ctx.fill();
+
+        // Vòng cổ
+        ctx.fillStyle = "#ef4444";
+        ctx.fillRect(-8.5, -height / 2 + 17, 17, 3);
+
+        // Đầu chó + tai cún
+        ctx.fillStyle = "#f59e0b";
+        ctx.beginPath();
+        ctx.arc(0, -height / 2 + 10, 9, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#92400e";
+        ctx.beginPath();
+        ctx.ellipse(-8.5, -height / 2 + 11, 3.5, 6.5, 0.25, 0, Math.PI * 2);
+        ctx.ellipse(8.5, -height / 2 + 11, 3.5, 6.5, -0.25, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Mõm & mũi
+        ctx.fillStyle = "#fef3c7";
+        ctx.beginPath();
+        ctx.ellipse(0, -height / 2 + 12.5, 4.5, 3.2, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#111827";
+        ctx.beginPath();
+        ctx.arc(0, -height / 2 + 11.5, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 4 chân chó
+        ctx.strokeStyle = "#f59e0b";
+        ctx.lineWidth = 3;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(-5, -height / 2 + 33);
+        ctx.lineTo(-6 - stride, height / 2);
+        ctx.moveTo(5, -height / 2 + 33);
+        ctx.lineTo(6 + stride, height / 2);
+        ctx.stroke();
+      } else {
+        // Nhân vật Nam mặc định
+        ctx.fillStyle = "#fde68a";
+        ctx.beginPath();
+        ctx.arc(0, -height / 2 + 9, 8, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#0284c7";
+        ctx.beginPath();
+        ctx.arc(0, -height / 2 + 7.5, 8.2, Math.PI, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#38bdf8";
+        ctx.beginPath();
+        ctx.roundRect(-9, -height / 2 + 18, 18, 15, 4);
+        ctx.fill();
+
+        ctx.strokeStyle = "#f9fafb";
+        ctx.lineWidth = 3;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(-4, -height / 2 + 33);
+        ctx.lineTo(-5 - stride, height / 2);
+        ctx.moveTo(4, -height / 2 + 33);
+        ctx.lineTo(5 + stride, height / 2);
+        ctx.stroke();
+      }
 
       ctx.restore();
     }
@@ -1030,25 +1270,24 @@
       ctx.fillRect(0, 0, canvas.width, canvas.height);
     }
 
-    function triggerGameOver() {
+    async function triggerGameOver() {
       isPlaying = false;
       SoundEngine.setMode("gameover");
       SoundEngine.sfxGameOver();
 
       const finalScore = dodgedRocks * POINTS_PER_DODGE;
-      const { rank } = saveScore(currentPlayer, finalScore);
-      renderLeaderboard(currentPlayer, finalScore);
-
       roastQuote.textContent = getRoastByScore(finalScore);
+      finalScoreText.textContent = `${currentPlayer} đạt ${finalScore} điểm (né được ${dodgedRocks} đá)`;
+      top10Banner.className = "top10-banner";
+      top10Banner.textContent = "";
+      gameOverScreen.classList.remove("hidden");
+
+      const { rank } = await submitScoreShared(currentPlayer, finalScore);
+      renderLeaderboard(currentPlayer, finalScore);
       if (rank !== null) {
         top10Banner.textContent = `🏆 Chúc mừng! Bạn đã lọt Top #${rank} Đá Thủ!`;
         top10Banner.className = "top10-banner show";
-      } else {
-        top10Banner.className = "top10-banner";
-        top10Banner.textContent = "";
       }
-      finalScoreText.textContent = `${currentPlayer} đạt ${finalScore} điểm (né được ${dodgedRocks} đá)`;
-      gameOverScreen.classList.remove("hidden");
     }
 
     function update() {
@@ -1187,6 +1426,9 @@
       SoundEngine.unlock();
       SoundEngine.setMode("game");
       renderLeaderboard();
+      if (hasSharedBoard()) {
+        fetchSharedScores().then(() => renderLeaderboard());
+      }
     }
 
     startBtn.addEventListener("click", startNewRun);
@@ -1198,6 +1440,9 @@
       startScreen.classList.remove("hidden");
       SoundEngine.setMode("lobby");
       playerNameInput.focus();
+      if (hasSharedBoard()) {
+        fetchSharedScores().then(() => renderLeaderboard());
+      }
     });
 
     playerNameInput.addEventListener("keydown", (e) => {
@@ -1253,6 +1498,12 @@
 
     renderLeaderboard();
     syncAudioUi();
+    fetchSharedScores().then(() => renderLeaderboard());
+    setInterval(() => {
+      if (!isPlaying && hasSharedBoard()) {
+        fetchSharedScores().then(() => renderLeaderboard());
+      }
+    }, 15000);
     requestAnimationFrame(gameLoop);
   </script>
 </body>
