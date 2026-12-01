@@ -182,11 +182,25 @@
       font-size: 20px;
       font-weight: 800;
       color: #fbbf24;
-      margin: 8px 0 14px 0;
+      margin: 8px 0 10px 0;
       padding: 10px 16px;
       background: rgba(251, 191, 36, 0.12);
       border: 1px dashed #fbbf24;
       border-radius: 8px;
+    }
+    .top10-banner {
+      display: none;
+      font-size: 14px;
+      font-weight: 800;
+      color: #e0f2fe;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.25), rgba(2, 132, 199, 0.35));
+      border: 1px solid #38bdf8;
+      border-radius: 999px;
+      padding: 6px 14px;
+      margin-bottom: 10px;
+    }
+    .top10-banner.show {
+      display: inline-block;
     }
     input[type="text"] {
       width: 80%;
@@ -312,6 +326,7 @@
       <div id="gameOverScreen" class="overlay hidden">
         <h2 style="color: #f87171;">Game Over!</h2>
         <div id="roastQuote" class="roast-quote"></div>
+        <div id="top10Banner" class="top10-banner"></div>
         <p id="finalScoreText" style="font-size: 17px; color: #f9fafb;"></p>
         <button id="restartBtn" class="main-btn">Chan lại</button>
         <button id="changeNameBtn" class="main-btn btn-secondary">Làm lại cuộc đời</button>
@@ -336,6 +351,7 @@
     const changeNameBtn = document.getElementById("changeNameBtn");
     const finalScoreText = document.getElementById("finalScoreText");
     const roastQuote = document.getElementById("roastQuote");
+    const top10Banner = document.getElementById("top10Banner");
     const rankList = document.getElementById("rankList");
     const liveToast = document.getElementById("liveToast");
     const soundToggle = document.getElementById("soundToggle");
@@ -717,11 +733,13 @@
 
     function saveScore(name, score) {
       const scores = getScores();
-      scores.push({ name, score, date: Date.now() });
+      const entry = { name, score, date: Date.now() };
+      scores.push(entry);
       scores.sort((a, b) => b.score - a.score || a.date - b.date);
       const top10 = scores.slice(0, 10);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(top10));
-      return top10;
+      const idx = top10.findIndex((item) => item.date === entry.date && item.name === name && item.score === score);
+      return { top10, rank: idx >= 0 ? idx + 1 : null };
     }
 
     function renderLeaderboard(highlightName = null, highlightScore = null) {
@@ -781,8 +799,14 @@
       const currentScore = dodgedRocks * POINTS_PER_DODGE;
       const projRank = getProjectedRank(currentScore);
       if (projRank !== null && (currentLiveRank === null || projRank < currentLiveRank)) {
+        const enteredTop10 = currentLiveRank === null;
         currentLiveRank = projRank;
-        showToast(`🔥 Lên Top ${projRank} kìa!`, "rank-up");
+        showToast(
+          enteredTop10
+            ? `🏆 Bạn đã lọt Top ${projRank} Đá Thủ!`
+            : `🔥 Lên Top ${projRank} Đá Thủ kìa!`,
+          "rank-up"
+        );
       }
     }
 
@@ -813,6 +837,8 @@
       gameFrame = 0;
       shieldUntilTime = 0;
       shieldDropCooldown = 0;
+      top10Banner.className = "top10-banner";
+      top10Banner.textContent = "";
     }
 
     function createRock(forceMove = false) {
@@ -1010,10 +1036,17 @@
       SoundEngine.sfxGameOver();
 
       const finalScore = dodgedRocks * POINTS_PER_DODGE;
-      saveScore(currentPlayer, finalScore);
+      const { rank } = saveScore(currentPlayer, finalScore);
       renderLeaderboard(currentPlayer, finalScore);
 
       roastQuote.textContent = getRoastByScore(finalScore);
+      if (rank !== null) {
+        top10Banner.textContent = `🏆 Chúc mừng! Bạn đã lọt Top #${rank} Đá Thủ!`;
+        top10Banner.className = "top10-banner show";
+      } else {
+        top10Banner.className = "top10-banner";
+        top10Banner.textContent = "";
+      }
       finalScoreText.textContent = `${currentPlayer} đạt ${finalScore} điểm (né được ${dodgedRocks} đá)`;
       gameOverScreen.classList.remove("hidden");
     }
