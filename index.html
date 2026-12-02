@@ -226,6 +226,22 @@
       background: rgba(148, 163, 184, 0.22);
     }
 
+    .unread-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: #ef4444;
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 800;
+      line-height: 1;
+      box-shadow: 0 2px 8px rgba(239, 68, 68, 0.5);
+    }
+
     .btn-mod {
       background: rgba(251, 191, 36, 0.14);
       color: var(--gold);
@@ -959,7 +975,7 @@
     }
 
     .comment-list {
-      max-height: 140px;
+      max-height: 165px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
@@ -973,6 +989,79 @@
       padding: 6px 9px;
       font-size: 12.5px;
       word-break: break-word;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .comment-top-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .comment-quote {
+      font-size: 11px;
+      color: var(--gold);
+      background: rgba(251, 191, 36, 0.08);
+      border-left: 2px solid var(--gold);
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    .comment-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .comment-mini-btn {
+      background: rgba(30, 41, 59, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      color: #cbd5e1;
+      border-radius: 6px;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 1px 6px;
+      cursor: pointer;
+    }
+
+    .comment-mini-btn:hover {
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .comment-mini-btn.del:hover {
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+
+    .comment-reply-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 11.5px;
+      color: var(--primary);
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      border-radius: 7px;
+      padding: 4px 8px;
+    }
+
+    .comment-reply-clear {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-weight: 700;
+      cursor: pointer;
+      padding: 0 3px;
+    }
+
+    .comment-reply-clear:hover {
+      color: #fff;
     }
 
     .comment-author {
@@ -1442,7 +1531,10 @@
 
         <div class="user-actions">
           <button id="modToggleBtn" class="btn btn-mod hidden" type="button">🛡️ Quản lý: TẮT</button>
-          <button id="toggleChatBtn" class="btn btn-ghost" type="button">💬 Group ABC05</button>
+          <button id="toggleChatBtn" class="btn btn-ghost" type="button">
+            <span>💬 Group ABC05</span>
+            <span id="unreadChatBadge" class="unread-badge hidden">0</span>
+          </button>
           <div class="user-pill">
             <span id="syncDot" class="sync-dot"></span>
             <span id="currentUserLabel">Thành viên</span>
@@ -1754,6 +1846,7 @@
 
     const LOCAL_MEMORIES_KEY = "abc05_memories_2023_2026_v4";
     const LOCAL_CHAT_KEY = "abc05_group_chat_v1";
+    const LAST_SEEN_CHAT_KEY = "abc05_last_seen_chat_v1";
     const SESSION_USER_KEY = "abc05_logged_in_user_v2";
     const SECURITY_STATE_KEY = "abc05_quiz_security_v1";
     const CUSTOM_PASSWORDS_KEY = "abc05_custom_passwords_v1";
@@ -1764,8 +1857,10 @@
     let activeDisplayName = "";
     let modModeEnabled = false;
     let memories = [];
+    let commentReplyTargets = {};
     let chatMessages = [];
     let replyingToMessage = null;
+    let chatPollIntervalId = null;
     let mediaBlobMap = {};
     let selectedSection = "all";
     let selectedTimeline = "all";
@@ -2210,6 +2305,7 @@
     const galleryGrid = document.getElementById("galleryGrid");
 
     const toggleChatBtn = document.getElementById("toggleChatBtn");
+    const unreadChatBadge = document.getElementById("unreadChatBadge");
     const refreshChatBtn = document.getElementById("refreshChatBtn");
     const groupChatPanel = document.getElementById("groupChatPanel");
     const closeChatBtn = document.getElementById("closeChatBtn");
@@ -2315,12 +2411,18 @@
 
     function kickOutToLogin(reasonText) {
       clearQuizTimer();
+      if (chatPollIntervalId) {
+        clearInterval(chatPollIntervalId);
+        chatPollIntervalId = null;
+      }
       pendingAccount = null;
       activeAccountName = "";
       activeDisplayName = "";
       modModeEnabled = false;
+      commentReplyTargets = {};
       replyingToMessage = null;
       updateReplyBanner();
+      updateUnreadChatBadge();
       localStorage.removeItem(SESSION_USER_KEY);
       modToggleBtn.classList.add("hidden");
       modPanel.classList.add("hidden");
@@ -2487,6 +2589,72 @@
       composerCard.classList.toggle("hidden");
     });
 
+    function getLastSeenMap() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(LAST_SEEN_CHAT_KEY) || "{}");
+        return raw && typeof raw === "object" ? raw : {};
+      } catch {
+        return {};
+      }
+    }
+
+    function getChatUserKey() {
+      return normalizeVietnamese(activeAccountName || activeDisplayName || "guest");
+    }
+
+    function getLastSeenChatAt() {
+      const map = getLastSeenMap();
+      return Number(map[getChatUserKey()]) || 0;
+    }
+
+    function markAllChatAsSeen() {
+      if (!activeDisplayName) return;
+      const latestTs = chatMessages.reduce((max, m) => Math.max(max, Number(m.createdAt) || 0), Date.now());
+      const map = getLastSeenMap();
+      map[getChatUserKey()] = Math.max(latestTs, Number(map[getChatUserKey()]) || 0);
+      try {
+        localStorage.setItem(LAST_SEEN_CHAT_KEY, JSON.stringify(map));
+      } catch {}
+      updateUnreadChatBadge();
+    }
+
+    function isMessageFromSelf(msg) {
+      if (!activeDisplayName) return false;
+      const byLogin = Boolean(
+        activeAccountName && msg.loginName &&
+        normalizeVietnamese(msg.loginName) === normalizeVietnamese(activeAccountName)
+      );
+      const byDisplay = Boolean(
+        msg.author &&
+        normalizeVietnamese(msg.author) === normalizeVietnamese(activeDisplayName)
+      );
+      return byLogin || byDisplay;
+    }
+
+    function updateUnreadChatBadge() {
+      if (!unreadChatBadge) return;
+      if (!activeDisplayName || !groupChatPanel.classList.contains("hidden")) {
+        unreadChatBadge.classList.add("hidden");
+        unreadChatBadge.textContent = "0";
+        return;
+      }
+
+      const lastSeen = getLastSeenChatAt();
+      const unreadCount = chatMessages.filter((msg) => {
+        if (isMessageFromSelf(msg)) return false;
+        return (Number(msg.createdAt) || 0) > lastSeen;
+      }).length;
+
+      if (unreadCount > 0) {
+        unreadChatBadge.textContent = unreadCount > 99 ? "99+" : String(unreadCount);
+        unreadChatBadge.title = `${unreadCount} tin nhắn chưa xem`;
+        unreadChatBadge.classList.remove("hidden");
+      } else {
+        unreadChatBadge.classList.add("hidden");
+        unreadChatBadge.textContent = "0";
+      }
+    }
+
     function getLocalChatMessages() {
       try {
         const raw = localStorage.getItem(LOCAL_CHAT_KEY);
@@ -2533,18 +2701,19 @@
     function canDeleteChatMessage(msg) {
       if (!activeDisplayName) return false;
       if (isModActive()) return true;
-      const mineByLogin = activeAccountName && msg.loginName &&
-        normalizeVietnamese(msg.loginName) === normalizeVietnamese(activeAccountName);
-      const mineByDisplay = msg.author &&
-        normalizeVietnamese(msg.author) === normalizeVietnamese(activeDisplayName);
-      return Boolean(mineByLogin || mineByDisplay);
+      return isMessageFromSelf(msg);
     }
 
     async function loadGroupChat(notifyUser = false) {
       const baseUrl = getCleanDbUrl();
       if (!baseUrl) {
         chatMessages = getLocalChatMessages();
-        renderGroupChat();
+        if (!groupChatPanel.classList.contains("hidden")) {
+          renderGroupChat();
+          markAllChatAsSeen();
+        } else {
+          updateUnreadChatBadge();
+        }
         if (notifyUser) showToast("🔄 Đã làm mới tin nhắn trên máy");
         return;
       }
@@ -2561,7 +2730,13 @@
       } catch {
         chatMessages = getLocalChatMessages();
       }
-      renderGroupChat();
+
+      if (!groupChatPanel.classList.contains("hidden")) {
+        renderGroupChat();
+        markAllChatAsSeen();
+      } else {
+        updateUnreadChatBadge();
+      }
     }
 
     async function deleteChatMessage(msg) {
@@ -2587,6 +2762,7 @@
       chatMessages = chatMessages.filter((m) => m.id !== msg.id);
       saveLocalChatMessages(chatMessages);
       renderGroupChat();
+      updateUnreadChatBadge();
       showToast("🗑️ Đã xóa tin nhắn");
     }
 
@@ -2603,12 +2779,7 @@
       }
 
       chatMessages.forEach((msg) => {
-        const isMine = Boolean(
-          activeDisplayName && (
-            (activeAccountName && msg.loginName && normalizeVietnamese(msg.loginName) === normalizeVietnamese(activeAccountName)) ||
-            (msg.author && normalizeVietnamese(msg.author) === normalizeVietnamese(activeDisplayName))
-          )
-        );
+        const isMine = isMessageFromSelf(msg);
 
         const row = document.createElement("div");
         row.className = "chat-row " + (isMine ? "mine" : "other");
@@ -2706,16 +2877,22 @@
       groupChatPanel.classList.toggle("hidden");
       if (!groupChatPanel.classList.contains("hidden")) {
         loadGroupChat();
+        markAllChatAsSeen();
         chatInput.focus();
+      } else {
+        updateUnreadChatBadge();
       }
     });
 
     refreshChatBtn.addEventListener("click", () => {
       loadGroupChat(true);
+      markAllChatAsSeen();
     });
 
     closeChatBtn.addEventListener("click", () => {
+      markAllChatAsSeen();
       groupChatPanel.classList.add("hidden");
+      updateUnreadChatBadge();
     });
 
     chatForm.addEventListener("submit", async (e) => {
@@ -2738,6 +2915,7 @@
       chatInput.value = "";
       setReplyingTo(null);
       renderGroupChat();
+      markAllChatAsSeen();
 
       const baseUrl = getCleanDbUrl();
       if (baseUrl) {
@@ -2953,6 +3131,7 @@
         }
       }
 
+      delete commentReplyTargets[id];
       memories = memories.filter((m) => m.id !== id);
       if (mediaBlobMap[id]) {
         URL.revokeObjectURL(mediaBlobMap[id]);
@@ -3309,6 +3488,20 @@
       renderGallery();
     });
 
+    function canDeleteComment(cmt) {
+      if (!activeDisplayName || !cmt) return false;
+      if (isModActive()) return true;
+      const byLogin = Boolean(
+        activeAccountName && cmt.loginName &&
+        normalizeVietnamese(cmt.loginName) === normalizeVietnamese(activeAccountName)
+      );
+      const byDisplay = Boolean(
+        cmt.author &&
+        normalizeVietnamese(cmt.author) === normalizeVietnamese(activeDisplayName)
+      );
+      return byLogin || byDisplay;
+    }
+
     function renderGallery() {
       const filtered = memories.filter((item) => {
         const matchSec = selectedSection === "all" || item.section === selectedSection;
@@ -3535,27 +3728,6 @@
         const commentList = document.createElement("div");
         commentList.className = "comment-list";
 
-        if (item.comments.length === 0) {
-          const noCmt = document.createElement("div");
-          noCmt.style.fontSize = "12px";
-          noCmt.style.color = "var(--muted)";
-          noCmt.textContent = "Chưa có bình luận nào.";
-          commentList.appendChild(noCmt);
-        } else {
-          item.comments.forEach((cmt) => {
-            const cDiv = document.createElement("div");
-            cDiv.className = "comment-item";
-            const nameEl = document.createElement("span");
-            nameEl.className = "comment-author";
-            nameEl.textContent = cmt.author + ":";
-            const textEl = document.createElement("span");
-            textEl.textContent = cmt.text;
-            cDiv.appendChild(nameEl);
-            cDiv.appendChild(textEl);
-            commentList.appendChild(cDiv);
-          });
-        }
-
         const cForm = document.createElement("form");
         cForm.className = "comment-form";
 
@@ -3571,20 +3743,122 @@
         cSubmit.className = "comment-send-btn";
         cSubmit.textContent = "Gửi";
 
+        const activeReplyTarget = commentReplyTargets[item.id] || null;
+        const replyBar = document.createElement("div");
+        replyBar.className = "comment-reply-bar" + (activeReplyTarget ? "" : " hidden");
+        if (activeReplyTarget) {
+          replyBar.innerHTML = `
+            <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">↩ Trả lời <strong>${escapeHtml(activeReplyTarget.author)}</strong>: "${escapeHtml(activeReplyTarget.text)}"</span>
+          `;
+          const clearBtn = document.createElement("button");
+          clearBtn.type = "button";
+          clearBtn.className = "comment-reply-clear";
+          clearBtn.textContent = "✕";
+          clearBtn.title = "Hủy trả lời bình luận";
+          clearBtn.addEventListener("click", () => {
+            delete commentReplyTargets[item.id];
+            renderGallery();
+          });
+          replyBar.appendChild(clearBtn);
+        }
+
+        if (item.comments.length === 0) {
+          const noCmt = document.createElement("div");
+          noCmt.style.fontSize = "12px";
+          noCmt.style.color = "var(--muted)";
+          noCmt.textContent = "Chưa có bình luận nào.";
+          commentList.appendChild(noCmt);
+        } else {
+          item.comments.forEach((cmt, cmtIdx) => {
+            const cmtId = cmt.id || `cmt_idx_${cmtIdx}`;
+            const cDiv = document.createElement("div");
+            cDiv.className = "comment-item";
+
+            if (cmt.replyTo && cmt.replyTo.text) {
+              const quoteDiv = document.createElement("div");
+              quoteDiv.className = "comment-quote";
+              quoteDiv.textContent = `↩ ${cmt.replyTo.author || "Thành viên"}: ${cmt.replyTo.text}`;
+              cDiv.appendChild(quoteDiv);
+            }
+
+            const topRow = document.createElement("div");
+            topRow.className = "comment-top-row";
+
+            const textWrap = document.createElement("div");
+            const nameEl = document.createElement("span");
+            nameEl.className = "comment-author";
+            nameEl.textContent = cmt.author + ":";
+            const textEl = document.createElement("span");
+            textEl.textContent = cmt.text;
+            textWrap.appendChild(nameEl);
+            textWrap.appendChild(textEl);
+            topRow.appendChild(textWrap);
+
+            const actGroup = document.createElement("div");
+            actGroup.className = "comment-actions";
+
+            const replyCmtBtn = document.createElement("button");
+            replyCmtBtn.type = "button";
+            replyCmtBtn.className = "comment-mini-btn";
+            replyCmtBtn.textContent = "↩";
+            replyCmtBtn.title = "Trả lời bình luận";
+            replyCmtBtn.addEventListener("click", () => {
+              commentReplyTargets[item.id] = {
+                id: cmtId,
+                author: cmt.author || "Thành viên",
+                text: String(cmt.text || "").slice(0, 75)
+              };
+              renderGallery();
+            });
+            actGroup.appendChild(replyCmtBtn);
+
+            if (canDeleteComment(cmt)) {
+              const delCmtBtn = document.createElement("button");
+              delCmtBtn.type = "button";
+              delCmtBtn.className = "comment-mini-btn del";
+              delCmtBtn.textContent = "🗑";
+              delCmtBtn.title = "Xóa bình luận";
+              delCmtBtn.addEventListener("click", async () => {
+                const nextComments = item.comments.filter((_, idx) => idx !== cmtIdx);
+                item.comments = nextComments;
+                if (commentReplyTargets[item.id] && commentReplyTargets[item.id].id === cmtId) {
+                  delete commentReplyTargets[item.id];
+                }
+                const targetInMain = memories.find((m) => m.id === item.id);
+                if (targetInMain) {
+                  targetInMain.comments = nextComments;
+                  await syncSingleMemory(targetInMain);
+                }
+                renderGallery();
+                showToast("🗑️ Đã xóa bình luận");
+              });
+              actGroup.appendChild(delCmtBtn);
+            }
+
+            topRow.appendChild(actGroup);
+            cDiv.appendChild(topRow);
+            commentList.appendChild(cDiv);
+          });
+        }
+
         cForm.addEventListener("submit", async (e) => {
           e.preventDefault();
           if (!activeDisplayName) return;
           const text = cInput.value.trim();
           if (!text) return;
 
+          const curReply = commentReplyTargets[item.id] || null;
           const newComment = {
             id: "cmt_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
+            loginName: activeAccountName || activeDisplayName,
             author: activeDisplayName,
             text,
+            replyTo: curReply ? { ...curReply } : null,
             createdAt: Date.now()
           };
 
           item.comments.push(newComment);
+          delete commentReplyTargets[item.id];
           const targetInMain = memories.find((m) => m.id === item.id);
           if (targetInMain) {
             targetInMain.comments = item.comments;
@@ -3598,6 +3872,7 @@
         cForm.appendChild(cSubmit);
 
         commentsBox.appendChild(commentList);
+        commentsBox.appendChild(replyBar);
         commentsBox.appendChild(cForm);
         body.appendChild(commentsBox);
 
@@ -3669,6 +3944,13 @@
       setModMode(false);
       loadMemories();
       loadGroupChat();
+      updateUnreadChatBadge();
+
+      if (chatPollIntervalId) clearInterval(chatPollIntervalId);
+      chatPollIntervalId = setInterval(() => {
+        if (!activeDisplayName) return;
+        loadGroupChat(false);
+      }, 15000);
     }
 
     refreshLockoutUi();
