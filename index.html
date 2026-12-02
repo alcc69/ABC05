@@ -226,6 +226,20 @@
       background: rgba(148, 163, 184, 0.22);
     }
 
+    .btn-mod {
+      background: rgba(251, 191, 36, 0.14);
+      color: var(--gold);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      font-size: 13px;
+      padding: 8px 12px;
+    }
+
+    .btn-mod.active {
+      background: linear-gradient(135deg, var(--gold), #f59e0b);
+      color: #1e1b4b;
+      border-color: transparent;
+    }
+
     .btn-skip {
       width: 100%;
       margin-top: 8px;
@@ -361,6 +375,106 @@
       max-width: 1160px;
       margin: 0 auto;
       padding: 20px;
+    }
+
+    /* ===== MOD PANEL ===== */
+    .mod-panel {
+      background: rgba(30, 41, 59, 0.95);
+      border: 1px solid rgba(251, 191, 36, 0.5);
+      border-radius: 16px;
+      padding: 16px 18px;
+      margin-bottom: 18px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.3);
+    }
+
+    .mod-panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .mod-panel-title {
+      margin: 0;
+      font-size: 15.5px;
+      font-weight: 800;
+      color: var(--gold);
+    }
+
+    .mod-stats {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+      font-size: 12.5px;
+    }
+
+    .mod-stat-pill {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-weight: 700;
+      color: #e2e8f0;
+    }
+
+    .mod-member-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 8px;
+      max-height: 220px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .mod-member-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 12.5px;
+    }
+
+    .mod-lock-btn {
+      padding: 4px 9px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .mod-lock-btn.locked {
+      background: rgba(248, 113, 113, 0.18);
+      border-color: rgba(248, 113, 113, 0.5);
+      color: var(--danger);
+    }
+
+    .mod-lock-btn.unlocked {
+      background: rgba(52, 211, 153, 0.15);
+      border-color: rgba(52, 211, 153, 0.45);
+      color: var(--success);
+    }
+
+    .real-name-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      margin-left: 6px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(251, 191, 36, 0.16);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      color: var(--gold);
+      font-size: 11px;
+      font-weight: 700;
     }
 
     /* ===== PUBLIC LINK BAR ===== */
@@ -783,6 +897,13 @@
       color: var(--muted);
     }
 
+    .card-author-wrap {
+      display: inline-flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
     .card-actions {
       display: inline-flex;
       align-items: center;
@@ -939,6 +1060,7 @@
     .chat-msg-top {
       display: flex;
       justify-content: space-between;
+      align-items: center;
       gap: 8px;
       margin-bottom: 3px;
       font-size: 11.5px;
@@ -951,6 +1073,19 @@
 
     .chat-msg-time {
       color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .chat-del-btn {
+      background: transparent;
+      border: none;
+      color: var(--danger);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 0 2px;
     }
 
     .chat-form {
@@ -1179,6 +1314,7 @@
         </div>
 
         <div class="user-actions">
+          <button id="modToggleBtn" class="btn btn-mod hidden" type="button">🛡️ Quản lý: TẮT</button>
           <button id="toggleChatBtn" class="btn btn-ghost" type="button">💬 Group ABC05</button>
           <div class="user-pill">
             <span id="syncDot" class="sync-dot"></span>
@@ -1191,6 +1327,22 @@
     </header>
 
     <main class="container">
+      <!-- BẢNG QUẢN LÝ CỦA VŨ HOÀNG VĨNH LỘC -->
+      <section id="modPanel" class="mod-panel hidden" aria-label="Bảng quản lý ABC05">
+        <div class="mod-panel-head">
+          <h2 class="mod-panel-title">🛡️ Trung tâm Quản lý — Vũ Hoàng Vĩnh Lộc</h2>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button id="modCycleMusicBtn" class="btn btn-ghost" type="button">🎵 Đổi nhanh nhạc nền</button>
+            <button id="modTurnOffBtn" class="btn btn-ghost" type="button">Tắt chế độ Quản lý</button>
+          </div>
+        </div>
+        <div class="mod-stats" id="modStatsRow"></div>
+        <div style="font-size:12.5px;color:var(--muted);margin-bottom:8px;font-weight:600;">
+          Quyền lợi đang bật: Hiện tên thật đăng nhập kế bên mọi người (kể cả khi đổi tên hoặc ẩn danh), xóa mọi bài/tin nhắn, khóa/mở tài khoản thành viên.
+        </div>
+        <div id="modMemberList" class="mod-member-list"></div>
+      </section>
+
       <!-- THANH HIỂN THỊ & COPY LINK -->
       <section class="public-link-bar" aria-label="Link chia sẻ">
         <div class="public-link-left">
@@ -1335,8 +1487,6 @@
   <div id="toast" class="toast hidden"></div>
 
   <script>
-    // Để trống để tự động lấy link thật đang mở trên trình duyệt;
-    // hoặc điền link cụ thể nếu muốn ép hiển thị một link cố định.
     const CUSTOM_PUBLIC_URL = "";
 
     const FIREBASE_DB_URL = "https://alcc69-88a76-default-rtdb.firebaseio.com";
@@ -1470,10 +1620,12 @@
     const SESSION_USER_KEY = "abc05_logged_in_user_v2";
     const SECURITY_STATE_KEY = "abc05_quiz_security_v1";
     const CUSTOM_PASSWORDS_KEY = "abc05_custom_passwords_v1";
+    const LOCKED_MEMBERS_KEY = "abc05_mod_locked_members_v1";
 
     let pendingAccount = null;
     let activeAccountName = "";
     let activeDisplayName = "";
+    let modModeEnabled = false;
     let memories = [];
     let chatMessages = [];
     let mediaBlobMap = {};
@@ -1484,6 +1636,64 @@
     let pendingMediaPayload = null;
     let quizCountdownId = null;
     let lockoutTickerId = null;
+
+    function normalizeVietnamese(str) {
+      return String(str || "")
+        .trim()
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/đ/g, "d")
+        .replace(/\s+/g, " ");
+    }
+
+    function isModUser() {
+      return Boolean(activeAccountName) &&
+        normalizeVietnamese(activeAccountName) === normalizeVietnamese(MOD_ACCOUNT_NAME);
+    }
+
+    function isModActive() {
+      return isModUser() && modModeEnabled;
+    }
+
+    function getLockedMembers() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(LOCKED_MEMBERS_KEY) || "[]");
+        return Array.isArray(raw) ? raw : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveLockedMembers(list) {
+      try {
+        localStorage.setItem(LOCKED_MEMBERS_KEY, JSON.stringify(list));
+      } catch {}
+    }
+
+    function isMemberLocked(memberName) {
+      const target = normalizeVietnamese(memberName);
+      return getLockedMembers().some((n) => normalizeVietnamese(n) === target);
+    }
+
+    function toggleLockMember(memberName) {
+      if (!isModUser()) return;
+      if (normalizeVietnamese(memberName) === normalizeVietnamese(MOD_ACCOUNT_NAME)) {
+        showToast("⚠️ Không thể khóa tài khoản quản lý chính");
+        return;
+      }
+      const list = getLockedMembers();
+      const idx = list.findIndex((n) => normalizeVietnamese(n) === normalizeVietnamese(memberName));
+      if (idx >= 0) {
+        list.splice(idx, 1);
+        showToast(`🔓 Đã mở khóa cho ${memberName}`);
+      } else {
+        list.push(memberName);
+        showToast(`🔒 Đã khóa tài khoản ${memberName}`);
+      }
+      saveLockedMembers(list);
+      renderModPanel();
+    }
 
     function getCustomPasswords() {
       try {
@@ -1721,6 +1931,13 @@
     const toggleComposerBtn = document.getElementById("toggleComposerBtn");
     const composerCard = document.getElementById("composerCard");
 
+    const modToggleBtn = document.getElementById("modToggleBtn");
+    const modPanel = document.getElementById("modPanel");
+    const modTurnOffBtn = document.getElementById("modTurnOffBtn");
+    const modCycleMusicBtn = document.getElementById("modCycleMusicBtn");
+    const modStatsRow = document.getElementById("modStatsRow");
+    const modMemberList = document.getElementById("modMemberList");
+
     const publicSiteLink = document.getElementById("publicSiteLink");
     const copyPublicLinkBtn = document.getElementById("copyPublicLinkBtn");
 
@@ -1753,6 +1970,78 @@
         }
       });
     }
+
+    function setModMode(enabled) {
+      if (!isModUser()) {
+        modModeEnabled = false;
+        modToggleBtn.classList.add("hidden");
+        modPanel.classList.add("hidden");
+        return;
+      }
+      modModeEnabled = Boolean(enabled);
+      modToggleBtn.classList.remove("hidden");
+      modToggleBtn.classList.toggle("active", modModeEnabled);
+      modToggleBtn.textContent = modModeEnabled ? "🛡️ Quản lý: BẬT" : "🛡️ Quản lý: TẮT";
+      modPanel.classList.toggle("hidden", !modModeEnabled);
+      if (modModeEnabled) {
+        renderModPanel();
+      }
+      renderGallery();
+      renderGroupChat();
+    }
+
+    function renderModPanel() {
+      if (!isModUser()) return;
+      const lockedCount = getLockedMembers().length;
+      const anonPostsCount = memories.filter((m) => m.anonymous).length;
+      modStatsRow.innerHTML = `
+        <span class="mod-stat-pill">👥 Tổng thành viên: ${CLASS_MEMBERS.length}</span>
+        <span class="mod-stat-pill">🗂️ Tổng bài đăng: ${memories.length}</span>
+        <span class="mod-stat-pill">🕵️ Bài ẩn danh: ${anonPostsCount}</span>
+        <span class="mod-stat-pill">🔒 Đang khóa: ${lockedCount}</span>
+      `;
+
+      modMemberList.innerHTML = "";
+      CLASS_MEMBERS.forEach((member) => {
+        const isSelf = normalizeVietnamese(member.name) === normalizeVietnamese(MOD_ACCOUNT_NAME);
+        const locked = isMemberLocked(member.name);
+        const row = document.createElement("div");
+        row.className = "mod-member-row";
+
+        const info = document.createElement("div");
+        info.innerHTML = `
+          <div style="font-weight:700;color:#f8fafc;">${escapeHtml(member.name)}</div>
+          <div style="font-size:11px;color:var(--muted);">${isSelf ? "Quản lý chính" : (locked ? "Đang bị khóa" : "Hoạt động")}</div>
+        `;
+        row.appendChild(info);
+
+        if (!isSelf) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "mod-lock-btn " + (locked ? "locked" : "unlocked");
+          btn.textContent = locked ? "Mở khóa" : "Khóa";
+          btn.addEventListener("click", () => toggleLockMember(member.name));
+          row.appendChild(btn);
+        }
+
+        modMemberList.appendChild(row);
+      });
+    }
+
+    modToggleBtn.addEventListener("click", () => {
+      if (!isModUser()) return;
+      setModMode(!modModeEnabled);
+      showToast(modModeEnabled ? "🛡️ Đã BẬT chế độ Quản lý & hiện tên thật" : "🛡️ Đã TẮT chế độ Quản lý");
+    });
+
+    modTurnOffBtn.addEventListener("click", () => {
+      setModMode(false);
+      showToast("🛡️ Đã TẮT chế độ Quản lý");
+    });
+
+    modCycleMusicBtn.addEventListener("click", () => {
+      bgmNextBtn.click();
+    });
 
     const sectionTabs = document.getElementById("sectionTabs");
     const resetFilterBtn = document.getElementById("resetFilterBtn");
@@ -1812,21 +2101,6 @@
       showToast._t = setTimeout(() => toastEl.classList.add("hidden"), 2800);
     }
 
-    function normalizeVietnamese(str) {
-      return str
-        .trim()
-        .toLowerCase()
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .replace(/đ/g, "d")
-        .replace(/\s+/g, " ");
-    }
-
-    function isModUser() {
-      return Boolean(activeAccountName) &&
-        normalizeVietnamese(activeAccountName) === normalizeVietnamese(MOD_ACCOUNT_NAME);
-    }
-
     CLASS_MEMBERS.forEach((m) => {
       const opt = document.createElement("option");
       opt.value = m.name;
@@ -1880,6 +2154,7 @@
       const sec = item.section || (item.year ? `grade${String(item.year).slice(-2)}` : "grade12");
       return {
         ...item,
+        loginName: item.loginName || item.realAuthor || item.author || "",
         section: sec,
         timeline: item.timeline || (item.month && item.year ? `T${item.month}/${item.year}` : ""),
         anonymous: Boolean(item.anonymous || ANONYMOUS_SECTIONS.includes(sec)),
@@ -1900,7 +2175,10 @@
       pendingAccount = null;
       activeAccountName = "";
       activeDisplayName = "";
+      modModeEnabled = false;
       localStorage.removeItem(SESSION_USER_KEY);
+      modToggleBtn.classList.add("hidden");
+      modPanel.classList.add("hidden");
       quizScreen.classList.add("hidden");
       renameScreen.classList.add("hidden");
       appShell.classList.add("hidden");
@@ -1972,6 +2250,11 @@
 
       if (!matched) {
         loginError.textContent = "Sai họ tên hoặc mật khẩu. Vui lòng thử lại!";
+        return;
+      }
+
+      if (isMemberLocked(matched.name)) {
+        loginError.textContent = "Tài khoản này đang bị khóa bởi quản lý.";
         return;
       }
 
@@ -2099,6 +2382,22 @@
       renderGroupChat();
     }
 
+    async function deleteChatMessage(msgId) {
+      if (!isModActive()) return;
+      chatMessages = chatMessages.filter((m) => m.id !== msgId);
+      saveLocalChatMessages(chatMessages);
+      renderGroupChat();
+      const baseUrl = getCleanDbUrl();
+      if (baseUrl) {
+        try {
+          await fetch(`${baseUrl}/group_chat_abc05/${encodeURIComponent(msgId)}.json`, {
+            method: "DELETE"
+          });
+        } catch {}
+      }
+      showToast("🗑️ Đã xóa tin nhắn");
+    }
+
     function formatTimeShort(ts) {
       const d = new Date(ts || Date.now());
       return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
@@ -2113,13 +2412,24 @@
       chatMessages.forEach((msg) => {
         const box = document.createElement("div");
         box.className = "chat-msg";
+        const realLoginTag = isModActive() && msg.loginName
+          ? `<span class="real-name-tag">Tên thật: ${escapeHtml(msg.loginName)}</span>`
+          : "";
+        const delHtml = isModActive()
+          ? `<button type="button" class="chat-del-btn" title="Xóa tin nhắn">Xóa</button>`
+          : "";
+
         box.innerHTML = `
           <div class="chat-msg-top">
-            <span class="chat-msg-author">${escapeHtml(msg.author || "Thành viên")}</span>
-            <span class="chat-msg-time">${formatTimeShort(msg.createdAt)}</span>
+            <span class="chat-msg-author">${escapeHtml(msg.author || "Thành viên")}${realLoginTag}</span>
+            <span class="chat-msg-time">${formatTimeShort(msg.createdAt)}${delHtml}</span>
           </div>
           <div>${escapeHtml(msg.text || "")}</div>
         `;
+        const delBtn = box.querySelector(".chat-del-btn");
+        if (delBtn) {
+          delBtn.addEventListener("click", () => deleteChatMessage(msg.id));
+        }
         chatMessagesEl.appendChild(box);
       });
       chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
@@ -2153,6 +2463,7 @@
 
       const msgObj = {
         id: "msg_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
+        loginName: activeAccountName || activeDisplayName,
         author: activeDisplayName,
         text,
         createdAt: Date.now()
@@ -2288,6 +2599,7 @@
         syncStatusText.textContent = "Chế độ lưu trên thiết bị này (thêm FIREBASE_DB_URL để cả lớp cùng thấy)";
         renderFilters();
         renderGallery();
+        if (modModeEnabled) renderModPanel();
         return;
       }
 
@@ -2315,6 +2627,7 @@
       }
       renderFilters();
       renderGallery();
+      if (modModeEnabled) renderModPanel();
     }
 
     async function syncSingleMemory(item) {
@@ -2335,6 +2648,7 @@
       saveLocalMemories(memories);
       renderFilters();
       renderGallery();
+      if (modModeEnabled) renderModPanel();
 
       const baseUrl = getCleanDbUrl();
       if (baseUrl) {
@@ -2363,6 +2677,7 @@
       saveLocalMemories(memories);
       renderFilters();
       renderGallery();
+      if (modModeEnabled) renderModPanel();
       const baseUrl = getCleanDbUrl();
       if (baseUrl) {
         try {
@@ -2594,6 +2909,7 @@
 
       const newItem = ensureMemoryShape({
         id,
+        loginName: activeAccountName || activeDisplayName,
         realAuthor: activeDisplayName,
         author: isAnonymous ? "Ẩn danh" : activeDisplayName,
         anonymous: isAnonymous,
@@ -2875,10 +3191,23 @@
         const footer = document.createElement("div");
         footer.className = "card-footer";
 
+        const authorWrap = document.createElement("div");
+        authorWrap.className = "card-author-wrap";
+
         const displayAuthor = item.anonymous ? "🕵️ Ẩn danh" : `👤 ${item.author}`;
         const authorSpan = document.createElement("span");
         authorSpan.textContent = displayAuthor;
-        footer.appendChild(authorSpan);
+        authorWrap.appendChild(authorSpan);
+
+        const realLoginName = item.loginName || item.realAuthor || item.author;
+        if (isModActive() && realLoginName) {
+          const tag = document.createElement("span");
+          tag.className = "real-name-tag";
+          tag.textContent = `Tên thật: ${realLoginName}`;
+          authorWrap.appendChild(tag);
+        }
+
+        footer.appendChild(authorWrap);
 
         const actionsBox = document.createElement("div");
         actionsBox.className = "card-actions";
@@ -3019,10 +3348,13 @@
         modalMedia.innerHTML = `<div style="padding:28px;color:#cbd5e1;text-align:center;">Video này chỉ lưu trên thiết bị người đăng hoặc chưa cấu hình Cloudinary để chia sẻ cho cả lớp.</div>`;
       }
       const authorLabel = item.anonymous ? "Ẩn danh" : item.author;
+      const realTag = isModActive() && (item.loginName || item.realAuthor)
+        ? ` [Tên thật: ${item.loginName || item.realAuthor}]`
+        : "";
       const secObj = SECTIONS.find((s) => s.key === item.section);
       const secLabel = secObj ? secObj.label : "";
       modalCaption.textContent = item.caption;
-      modalMeta.textContent = `Đăng bởi ${authorLabel}${secLabel ? " • " + secLabel : ""}${item.timeline ? " • " + item.timeline : ""}`;
+      modalMeta.textContent = `Đăng bởi ${authorLabel}${realTag}${secLabel ? " • " + secLabel : ""}${item.timeline ? " • " + item.timeline : ""}`;
       lightboxModal.classList.remove("hidden");
     }
 
@@ -3047,6 +3379,7 @@
       activeAccountName = pendingAccount ? pendingAccount.name : "";
       currentUserLabel.textContent = activeDisplayName;
       postAuthorInput.value = activeDisplayName;
+      setModMode(false);
       loadMemories();
       loadGroupChat();
     }
@@ -3059,6 +3392,7 @@
         !refreshLockoutUi() &&
         savedSession &&
         CLASS_MEMBERS.some((m) => m.name === savedSession.name) &&
+        !isMemberLocked(savedSession.name) &&
         savedSession.displayName
       ) {
         pendingAccount = { name: savedSession.name };
