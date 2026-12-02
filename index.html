@@ -529,6 +529,12 @@
       margin-bottom: 14px;
     }
 
+    .filter-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
     .section-tabs {
       display: flex;
       gap: 8px;
@@ -1368,7 +1374,10 @@
       <section class="filter-panel">
         <div class="filter-top">
           <div class="section-tabs" id="sectionTabs"></div>
-          <button id="resetFilterBtn" class="btn btn-ghost" type="button">Tất cả mục</button>
+          <div class="filter-actions">
+            <button id="refreshFeedBtn" class="btn btn-ghost" type="button">🔄 Làm mới</button>
+            <button id="resetFilterBtn" class="btn btn-ghost" type="button">Tất cả mục</button>
+          </div>
         </div>
         <div class="month-grid" id="monthGrid"></div>
         <div class="poll-filter-row" id="pollFilterRow"></div>
@@ -2050,6 +2059,7 @@
     });
 
     const sectionTabs = document.getElementById("sectionTabs");
+    const refreshFeedBtn = document.getElementById("refreshFeedBtn");
     const resetFilterBtn = document.getElementById("resetFilterBtn");
     const monthGrid = document.getElementById("monthGrid");
     const pollFilterRow = document.getElementById("pollFilterRow");
@@ -2372,15 +2382,11 @@
         return;
       }
       try {
-        const res = await fetch(`${baseUrl}/group_chat_abc05.json`, { cache: "no-store" });
+        const res = await fetch(`${baseUrl}/group_chat_abc05.json?_=${Date.now()}`, { cache: "no-store" });
         if (!res.ok) throw new Error("Chat fetch failed");
         const data = await res.json();
-        const remoteList = data ? Object.values(data) : [];
-        const localList = getLocalChatMessages();
-        const ids = new Set(remoteList.map((m) => m.id));
-        chatMessages = [...remoteList, ...localList.filter((m) => !ids.has(m.id))].sort(
-          (a, b) => (a.createdAt || 0) - (b.createdAt || 0)
-        );
+        const remoteList = data && typeof data === "object" ? Object.values(data) : [];
+        chatMessages = remoteList.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
         saveLocalChatMessages(chatMessages);
       } catch {
         chatMessages = getLocalChatMessages();
@@ -2390,17 +2396,24 @@
 
     async function deleteChatMessage(msgId) {
       if (!isModActive()) return;
-      chatMessages = chatMessages.filter((m) => m.id !== msgId);
-      saveLocalChatMessages(chatMessages);
-      renderGroupChat();
       const baseUrl = getCleanDbUrl();
       if (baseUrl) {
         try {
-          await fetch(`${baseUrl}/group_chat_abc05/${encodeURIComponent(msgId)}.json`, {
+          const res = await fetch(`${baseUrl}/group_chat_abc05/${encodeURIComponent(msgId)}.json`, {
             method: "DELETE"
           });
-        } catch {}
+          if (!res.ok) {
+            showToast("⚠️ Không xóa được tin nhắn trên máy chủ (kiểm tra quyền Firebase)");
+            return;
+          }
+        } catch {
+          showToast("⚠️ Lỗi mạng khi xóa tin nhắn trên máy chủ");
+          return;
+        }
       }
+      chatMessages = chatMessages.filter((m) => m.id !== msgId);
+      saveLocalChatMessages(chatMessages);
+      renderGroupChat();
       showToast("🗑️ Đã xóa tin nhắn");
     }
 
@@ -2598,7 +2611,7 @@
       }
     }
 
-    async function loadMemories() {
+    async function loadMemories(notifyUser = false) {
       const baseUrl = getCleanDbUrl();
       if (!baseUrl) {
         memories = getLocalMemories();
@@ -2608,30 +2621,31 @@
         renderFilters();
         renderGallery();
         if (modModeEnabled) renderModPanel();
+        if (notifyUser) showToast("🔄 Đã làm mới danh sách trên máy");
         return;
       }
 
       syncStatusText.textContent = "Đang đồng bộ Memories ABC05...";
       try {
-        const res = await fetch(`${baseUrl}/memories_abc05.json`, { cache: "no-store" });
+        const res = await fetch(`${baseUrl}/memories_abc05.json?_=${Date.now()}`, { cache: "no-store" });
         if (!res.ok) throw new Error("Fetch failed");
         const data = await res.json();
-        const remoteList = data ? Object.values(data).map(ensureMemoryShape) : [];
-        const localList = getLocalMemories();
+        const remoteList = data && typeof data === "object"
+          ? Object.values(data).filter(Boolean).map(ensureMemoryShape)
+          : [];
 
-        const remoteIds = new Set(remoteList.map((x) => x.id));
-        const localOnly = localList.filter((x) => !remoteIds.has(x.id));
-
-        memories = [...remoteList, ...localOnly].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        memories = remoteList.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
         await hydrateMediaUrls(memories);
         saveLocalMemories(memories);
         syncDot.classList.add("online");
         syncStatusText.textContent = "Đã kết nối kho Memories chung ABC05";
+        if (notifyUser) showToast("🔄 Đã đồng bộ dữ liệu mới nhất từ cả lớp");
       } catch {
         memories = getLocalMemories();
         await hydrateMediaUrls(memories);
         syncDot.classList.remove("online");
         syncStatusText.textContent = "Mất kết nối mạng — đang hiển thị bản lưu tạm";
+        if (notifyUser) showToast("⚠️ Không kết nối được máy chủ — đang hiển thị bản lưu tạm");
       }
       renderFilters();
       renderGallery();
@@ -2661,11 +2675,12 @@
       const baseUrl = getCleanDbUrl();
       if (baseUrl) {
         try {
-          await fetch(`${baseUrl}/memories_abc05/${encodeURIComponent(item.id)}.json`, {
+          const res = await fetch(`${baseUrl}/memories_abc05/${encodeURIComponent(item.id)}.json`, {
             method: "PUT",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(item)
           });
+          if (!res.ok) throw new Error("PUT failed");
           showToast("🎉 Đã đăng lên kho Memories chung cho cả lớp!");
         } catch {
           showToast("⚠️ Đã lưu tạm trên máy (lỗi đồng bộ mạng)");
@@ -2676,6 +2691,22 @@
     }
 
     async function deleteMemoryItem(id) {
+      const baseUrl = getCleanDbUrl();
+      if (baseUrl) {
+        try {
+          const res = await fetch(`${baseUrl}/memories_abc05/${encodeURIComponent(id)}.json`, {
+            method: "DELETE"
+          });
+          if (!res.ok) {
+            showToast("⚠️ Không xóa được bài trên máy chủ (kiểm tra quyền Firebase)");
+            return;
+          }
+        } catch {
+          showToast("⚠️ Lỗi mạng khi xóa bài trên máy chủ");
+          return;
+        }
+      }
+
       memories = memories.filter((m) => m.id !== id);
       if (mediaBlobMap[id]) {
         URL.revokeObjectURL(mediaBlobMap[id]);
@@ -2686,15 +2717,7 @@
       renderFilters();
       renderGallery();
       if (modModeEnabled) renderModPanel();
-      const baseUrl = getCleanDbUrl();
-      if (baseUrl) {
-        try {
-          await fetch(`${baseUrl}/memories_abc05/${encodeURIComponent(id)}.json`, {
-            method: "DELETE"
-          });
-        } catch {}
-      }
-      showToast("🗑️ Đã xóa kỷ niệm");
+      showToast("🗑️ Đã xóa bài cho cả lớp");
     }
 
     function compressImageToDataUrl(file, maxWidth = 1400, quality = 0.85) {
@@ -3027,6 +3050,10 @@
         pollFilterRow.appendChild(btn);
       });
     }
+
+    refreshFeedBtn.addEventListener("click", () => {
+      loadMemories(true);
+    });
 
     resetFilterBtn.addEventListener("click", () => {
       selectedSection = "all";
@@ -3418,5 +3445,3 @@
   </script>
 </body>
 </html>
-```[cite: 3]
-
