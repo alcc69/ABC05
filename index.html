@@ -926,11 +926,9 @@
 
         <div class="bgm-bar" id="bgmBar">
           <span>🎵</span>
-          <span id="bgmTrackName" style="max-width: 185px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Nhạc nền ABC05</span>
+          <span id="bgmTrackName" style="max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Nhạc nền ABC05</span>
           <button id="bgmToggleBtn" class="bgm-btn" type="button">▶ Phát</button>
           <button id="bgmNextBtn" class="bgm-btn" type="button" title="Đổi bài nhạc nền">⏭</button>
-          <label for="bgmFileInput" class="bgm-btn" title="Chọn file nhạc từ máy" style="cursor:pointer;">📂</label>
-          <input type="file" id="bgmFileInput" accept="audio/*" class="hidden" />
         </div>
 
         <div class="user-actions">
@@ -1045,25 +1043,24 @@
   <div id="toast" class="toast hidden"></div>
 
   <script>
-    // Dán URL Firebase Realtime Database của bạn vào đây để đồng bộ chung trên mọi thiết bị
     const FIREBASE_DB_URL = "";
     const GVCN_ANSWER = "Loan";
     const QUIZ_SECONDS = 10;
 
-    // 12 bài nhạc nền theo các file đính kèm — khi đưa lên GitHub, đặt file vào thư mục ./music/
+    // 12 bài nhạc bạn đã gửi — đặt các file này vào thư mục ./music/ trên GitHub
     const BGM_PLAYLIST = [
-      { title: "Bài 1 (nhac1.mp3)", url: "./music/nhac1.mp3", mood: "party" },
-      { title: "Bài 2 (nhac2.mp3)", url: "./music/nhac2.mp3", mood: "ballad" },
-      { title: "Bài 3 (nhac3.mp3)", url: "./music/nhac3.mp3", mood: "ballad" },
-      { title: "Bài 4 (nhac4.mp3)", url: "./music/nhac4.mp3", mood: "party" },
-      { title: "Bài 5 (nhac5.mp3)", url: "./music/nhac5.mp3", mood: "ballad" },
-      { title: "Bài 6 (nhac6.mp3)", url: "./music/nhac6.mp3", mood: "ballad" },
-      { title: "Bài 7 (nhac7.mp3)", url: "./music/nhac7.mp3", mood: "party" },
-      { title: "Bài 8 (nhac8.mp3)", url: "./music/nhac8.mp3", mood: "party" },
-      { title: "Bài 9 (nhac9.mp3)", url: "./music/nhac9.mp3", mood: "ballad" },
-      { title: "Bài 10 (nhac10.mp3)", url: "./music/nhac10.mp3", mood: "ballad" },
-      { title: "Bài 11 — Kỷ niệm & mưa rơi (nhac11.mp3)", url: "./music/nhac11.mp3", mood: "ballad" },
-      { title: "Bài 12 — Party sôi động (nhac12.mp3)", url: "./music/nhac12.mp3", mood: "party" }
+      { title: "Bài 1 — nhac1.mp3", url: "./music/nhac1.mp3" },
+      { title: "Bài 2 — nhac2.mp3", url: "./music/nhac2.mp3" },
+      { title: "Bài 3 — nhac3.mp3", url: "./music/nhac3.mp3" },
+      { title: "Bài 4 — nhac4.mp3", url: "./music/nhac4.mp3" },
+      { title: "Bài 5 — nhac5.mp3", url: "./music/nhac5.mp3" },
+      { title: "Bài 6 — nhac6.mp3", url: "./music/nhac6.mp3" },
+      { title: "Bài 7 — nhac7.mp3", url: "./music/nhac7.mp3" },
+      { title: "Bài 8 — nhac8.mp3", url: "./music/nhac8.mp3" },
+      { title: "Bài 9 — nhac9.mp3", url: "./music/nhac9.mp3" },
+      { title: "Bài 10 — nhac10.mp3", url: "./music/nhac10.mp3" },
+      { title: "Bài 11 — nhac11.mp3", url: "./music/nhac11.mp3" },
+      { title: "Bài 12 — nhac12.mp3", url: "./music/nhac12.mp3" }
     ];
 
     const CLASS_MEMBERS = [
@@ -1202,63 +1199,17 @@
       } catch {}
     }
 
-    // ===== TRÌNH PHÁT NHẠC NỀN =====
+    // ===== TRÌNH PHÁT NHẠC NỀN (12 BÀI TỪ ./music/) =====
     const bgmAudio = new Audio();
     bgmAudio.loop = true;
-    bgmAudio.volume = 0.35;
+    bgmAudio.volume = 0.4;
 
     let bgmIndex = 0;
     let bgmPlaying = false;
-    let synthTimer = null;
-    let synthCtx = null;
 
     const bgmTrackName = document.getElementById("bgmTrackName");
     const bgmToggleBtn = document.getElementById("bgmToggleBtn");
     const bgmNextBtn = document.getElementById("bgmNextBtn");
-    const bgmFileInput = document.getElementById("bgmFileInput");
-
-    function stopSynthFallback() {
-      if (synthTimer) {
-        clearInterval(synthTimer);
-        synthTimer = null;
-      }
-    }
-
-    function startSynthFallback() {
-      stopSynthFallback();
-      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-      if (!AudioContextClass) return;
-      if (!synthCtx) synthCtx = new AudioContextClass();
-      if (synthCtx.state === "suspended") synthCtx.resume();
-
-      const track = BGM_PLAYLIST[bgmIndex] || {};
-      const isParty = track.mood === "party";
-      const notes = isParty
-        ? [523.25, 659.25, 783.99, 659.25, 587.33, 783.99, 880.0, 783.99]
-        : [261.63, 329.63, 392.0, 493.88, 440.0, 392.0, 329.63, 293.66];
-      let step = 0;
-
-      const playStep = () => {
-        if (!bgmPlaying || !synthCtx) return;
-        const freq = notes[step % notes.length];
-        step++;
-        const now = synthCtx.currentTime;
-        const osc = synthCtx.createOscillator();
-        const gain = synthCtx.createGain();
-        osc.type = isParty ? "triangle" : "sine";
-        osc.frequency.setValueAtTime(freq, now);
-        gain.gain.setValueAtTime(0.001, now);
-        gain.gain.exponentialRampToValueAtTime(isParty ? 0.04 : 0.032, now + 0.06);
-        gain.gain.exponentialRampToValueAtTime(0.0008, now + (isParty ? 0.45 : 0.95));
-        osc.connect(gain);
-        gain.connect(synthCtx.destination);
-        osc.start(now);
-        osc.stop(now + (isParty ? 0.48 : 1.0));
-      };
-
-      playStep();
-      synthTimer = setInterval(playStep, isParty ? 460 : 880);
-    }
 
     function updateBgmUi() {
       const track = BGM_PLAYLIST[bgmIndex] || { title: "Nhạc nền ABC05" };
@@ -1269,30 +1220,23 @@
 
     async function playBgm() {
       const track = BGM_PLAYLIST[bgmIndex];
+      if (!track || !track.url) return;
       bgmPlaying = true;
       updateBgmUi();
-
-      if (track && track.url) {
-        stopSynthFallback();
-        if (bgmAudio.src !== track.url) {
-          bgmAudio.src = track.url;
-        }
-        try {
-          await bgmAudio.play();
-          return;
-        } catch {
-          // Nếu chưa có file vật lý trên máy/GitHub thì dùng nhạc nền nhẹ dự phòng
-        }
-      } else {
-        bgmAudio.pause();
+      if (bgmAudio.src !== track.url) {
+        bgmAudio.src = track.url;
       }
-      startSynthFallback();
+      try {
+        await bgmAudio.play();
+      } catch {
+        bgmPlaying = false;
+        updateBgmUi();
+      }
     }
 
     function pauseBgm() {
       bgmPlaying = false;
       bgmAudio.pause();
-      stopSynthFallback();
       updateBgmUi();
     }
 
@@ -1304,21 +1248,11 @@
     bgmNextBtn.addEventListener("click", () => {
       bgmIndex = (bgmIndex + 1) % BGM_PLAYLIST.length;
       if (bgmPlaying) playBgm();
-      else updateBgmUi();
-    });
-
-    bgmFileInput.addEventListener("change", (e) => {
-      const file = e.target.files && e.target.files[0];
-      if (!file) return;
-      const objectUrl = URL.createObjectURL(file);
-      const cleanName = file.name.replace(/\.[^/.]+$/, "");
-      BGM_PLAYLIST.unshift({
-        title: `🎧 ${cleanName}`,
-        url: objectUrl,
-        mood: "custom"
-      });
-      bgmIndex = 0;
-      playBgm();
+      else {
+        const track = BGM_PLAYLIST[bgmIndex];
+        if (track && track.url) bgmAudio.src = track.url;
+        updateBgmUi();
+      }
     });
 
     updateBgmUi();
@@ -1552,7 +1486,6 @@
     }
 
     function saveLocalMemories(list) {
-      // Không nhét base64/blob URL tạm vào localStorage để tránh vượt hạn mức hoặc link chết
       const sanitized = list.map((item) => {
         if (item.media && item.media.storage === "idb") {
           return {
@@ -1609,7 +1542,6 @@
         const remoteList = data ? Object.values(data).map(ensureMemoryShape) : [];
         const localList = getLocalMemories();
 
-        // Gộp mục lưu cục bộ (như video IDB) nếu chưa có trên remote
         const remoteIds = new Set(remoteList.map((x) => x.id));
         const localOnly = localList.filter((x) => !remoteIds.has(x.id));
 
