@@ -773,11 +773,17 @@
       justify-content: center;
     }
 
-    .media-thumb img,
-    .media-thumb video {
+    .media-thumb img {
       width: 100%;
       height: 100%;
       object-fit: cover;
+    }
+
+    .media-thumb video {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: #020617;
     }
 
     .media-type-badge {
@@ -1490,8 +1496,8 @@
     const CUSTOM_PUBLIC_URL = "";
 
     const FIREBASE_DB_URL = "https://alcc69-88a76-default-rtdb.firebaseio.com";
-    const CLOUDINARY_CLOUD_NAME = "";
-    const CLOUDINARY_UPLOAD_PRESET = "";
+    const CLOUDINARY_CLOUD_NAME = "DIEN_CLOUD_NAME_CUA_BAN";
+    const CLOUDINARY_UPLOAD_PRESET = "hglrnmh9";
     const GVCN_ANSWER = "Loan";
     const QUIZ_SECONDS = 10;
     const MAX_WRONG_ATTEMPTS = 3;
@@ -2491,7 +2497,9 @@
     }
 
     function hasCloudinaryConfig() {
-      return Boolean(CLOUDINARY_CLOUD_NAME.trim() && CLOUDINARY_UPLOAD_PRESET.trim());
+      const cloud = CLOUDINARY_CLOUD_NAME.trim();
+      const preset = CLOUDINARY_UPLOAD_PRESET.trim();
+      return Boolean(cloud && preset && cloud !== "DIEN_CLOUD_NAME_CUA_BAN");
     }
 
     function getLocalMemories() {
@@ -2719,16 +2727,22 @@
     async function uploadVideoToCloudinary(file) {
       const cloudName = CLOUDINARY_CLOUD_NAME.trim();
       const preset = CLOUDINARY_UPLOAD_PRESET.trim();
+      if (!hasCloudinaryConfig()) {
+        throw new Error("Missing Cloudinary config");
+      }
+
+      const resourceType = file && file.type && file.type.startsWith("video/") ? "video" : "auto";
       const formData = new FormData();
       formData.append("file", file);
       formData.append("upload_preset", preset);
 
-      const res = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/video/upload`, {
+      const res = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/${resourceType}/upload`, {
         method: "POST",
         body: formData
       });
       if (!res.ok) {
-        throw new Error("Cloudinary upload failed");
+        const errText = await res.text().catch(() => "");
+        throw new Error(`Cloudinary upload failed (${res.status}): ${errText}`);
       }
       const data = await res.json();
       if (!data || !data.secure_url) {
@@ -2789,7 +2803,7 @@
         };
         fileDropLabel.textContent = hasCloudinaryConfig()
           ? `🎬 Đã chọn video (sẽ tự tải lên cho cả lớp khi bấm Đăng): ${file.name}`
-          : `🎬 Đã chọn video (xem trên máy này; thêm Cloudinary để cả lớp cùng xem): ${file.name}`;
+          : `🎬 Đã chọn video (xem trên máy này; điền CLOUDINARY_CLOUD_NAME để cả lớp cùng xem): ${file.name}`;
         previewBox.innerHTML = `<video src="${localUrl}" controls></video>`;
         previewBox.classList.remove("hidden");
         return;
@@ -2880,7 +2894,7 @@
                   storage: "idb",
                   fileName: pendingMediaPayload.fileName
                 };
-                showToast("⚠️ Lỗi tải video lên kho chung — đã lưu tạm trên máy này");
+                showToast("⚠️ Lỗi tải video lên Cloudinary — đã lưu tạm trên máy này");
               } finally {
                 submitMemoryBtn.disabled = false;
                 submitMemoryBtn.textContent = "Đăng lên dòng thời gian";
@@ -3404,3 +3418,8 @@
   </script>
 </body>
 </html>
+```[cite: 3, 4]
+
+### Việc tiếp theo bạn chỉ cần làm
+1. Đổi `"DIEN_CLOUD_NAME_CUA_BAN"` thành **Cloud name** trên tài khoản Cloudinary của bạn[cite: 2, 4].
+2. Lưu file `index.html` và đẩy lên repository GitHub mới (không còn `alcc69`) để kích hoạt GitHub Pages[cite: 4].
