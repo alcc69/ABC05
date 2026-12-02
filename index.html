@@ -1197,11 +1197,11 @@
           <span style="color: var(--muted); font-weight: 600;">🔗 Link:</span>
           <a
             id="publicSiteLink"
-            href="https://abc05-memories.github.io/ABC05-Memories/"
+            href="#"
             target="_blank"
             rel="noopener noreferrer"
             class="public-link-anchor"
-          >https://abc05-memories.github.io/ABC05-Memories/</a>
+          >Đang tải link...</a>
         </div>
         <button id="copyPublicLinkBtn" class="btn btn-ghost" type="button">📋 Copy link</button>
       </section>
@@ -1335,8 +1335,9 @@
   <div id="toast" class="toast hidden"></div>
 
   <script>
-    const PUBLIC_SITE_URL = "https://abc05-memories.github.io/ABC05-Memories/";
-    const PUBLIC_SITE_LABEL = "https://abc05-memories.github.io/ABC05-Memories/";
+    // Để trống để tự động lấy link thật đang mở trên trình duyệt;
+    // hoặc điền link cụ thể nếu muốn ép hiển thị một link cố định.
+    const CUSTOM_PUBLIC_URL = "";
 
     const FIREBASE_DB_URL = "https://alcc69-88a76-default-rtdb.firebaseio.com";
     const CLOUDINARY_CLOUD_NAME = "";
@@ -1723,18 +1724,29 @@
     const publicSiteLink = document.getElementById("publicSiteLink");
     const copyPublicLinkBtn = document.getElementById("copyPublicLinkBtn");
 
+    function getActivePublicUrl() {
+      const override = CUSTOM_PUBLIC_URL.trim();
+      if (override) return override;
+      if (window.location.protocol === "http:" || window.location.protocol === "https:") {
+        return `${window.location.origin}${window.location.pathname}`;
+      }
+      return window.location.href;
+    }
+
     function initPublicLinkBar() {
       if (!publicSiteLink) return;
-      publicSiteLink.href = PUBLIC_SITE_URL;
-      publicSiteLink.textContent = PUBLIC_SITE_LABEL;
+      const activeUrl = getActivePublicUrl();
+      publicSiteLink.href = activeUrl;
+      publicSiteLink.textContent = activeUrl;
     }
 
     initPublicLinkBar();
 
     if (copyPublicLinkBtn) {
       copyPublicLinkBtn.addEventListener("click", async () => {
+        const activeUrl = getActivePublicUrl();
         try {
-          await navigator.clipboard.writeText(PUBLIC_SITE_URL);
+          await navigator.clipboard.writeText(activeUrl);
           showToast("📋 Đã sao chép link!");
         } catch {
           showToast("⚠️ Không thể tự sao chép — hãy copy trực tiếp từ link");
