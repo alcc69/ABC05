@@ -3,1568 +3,2245 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ALCC1</title>
+  <title>Memories — ABC05 (2023 - 2026)</title>
   <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #0f172a;
+      --border: rgba(148, 163, 184, 0.2);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #38bdf8;
+      --primary-dark: #0284c7;
+      --accent: #f472b6;
+      --gold: #fbbf24;
+      --danger: #f87171;
+      --success: #34d399;
+    }
+
     *, *::before, *::after {
       box-sizing: border-box;
     }
+
     body {
       margin: 0;
       min-height: 100vh;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      background: #111827;
-      color: #f9fafb;
-      font-family: system-ui, -apple-system, sans-serif;
-      padding: 16px;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top right, #1e1b4b, var(--bg) 55%);
+      color: var(--text);
+      line-height: 1.5;
     }
-    .container {
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ===== LOGIN & QUIZ SCREEN ===== */
+    .login-screen {
+      min-height: 100vh;
       display: flex;
-      gap: 20px;
-      align-items: flex-start;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: 440px;
+      background: rgba(30, 41, 59, 0.92);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 28px 24px;
+      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.45);
+    }
+
+    .class-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      color: var(--primary);
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 5px 12px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    .login-card h1 {
+      margin: 0 0 6px 0;
+      font-size: 24px;
+      font-weight: 800;
+    }
+
+    .login-card p.sub {
+      margin: 0 0 20px 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .timer-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-bottom: 16px;
+      font-size: 13.5px;
+    }
+
+    .timer-badge {
+      font-weight: 800;
+      font-size: 16px;
+      color: var(--gold);
+    }
+
+    .timer-badge.urgent {
+      color: var(--danger);
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: #cbd5e1;
+      margin-bottom: 6px;
+    }
+
+    .form-control {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--text);
+      font-size: 15px;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .form-control:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2);
+    }
+
+    .login-error {
+      min-height: 20px;
+      font-size: 13px;
+      color: var(--danger);
+      margin-bottom: 10px;
+      font-weight: 600;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 18px;
+      border-radius: 10px;
+      border: none;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.1s, background 0.15s, opacity 0.15s;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      width: 100%;
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: #082f49;
+    }
+
+    .btn-primary:hover {
+      opacity: 0.94;
+    }
+
+    .btn-ghost {
+      background: rgba(148, 163, 184, 0.12);
+      color: var(--text);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      padding: 8px 12px;
+    }
+
+    .btn-ghost:hover {
+      background: rgba(148, 163, 184, 0.22);
+    }
+
+    .login-hint {
+      margin-top: 16px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px dashed var(--border);
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    /* ===== MAIN APP ===== */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(15, 23, 42, 0.88);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+    }
+
+    .header-inner {
+      max-width: 1160px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
       flex-wrap: wrap;
-      justify-content: center;
-      width: 100%;
-      max-width: 720px;
     }
-    .game-wrapper {
-      position: relative;
+
+    .brand {
       display: flex;
-      flex-direction: column;
       align-items: center;
-      width: 100%;
-      max-width: 400px;
+      gap: 10px;
     }
-    .header-bar {
-      width: 100%;
+
+    .brand-logo {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+    }
+
+    .brand-title {
+      font-size: 18px;
+      font-weight: 800;
+      margin: 0;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .bgm-bar {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 12px;
+      color: #e2e8f0;
+    }
+
+    .bgm-btn {
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: var(--primary);
+      border-radius: 999px;
+      padding: 3px 9px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .bgm-btn.playing {
+      background: rgba(52, 211, 153, 0.18);
+      border-color: rgba(52, 211, 153, 0.45);
+      color: var(--success);
+    }
+
+    .user-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .user-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .sync-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--gold);
+    }
+
+    .sync-dot.online {
+      background: var(--success);
+    }
+
+    .container {
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    /* ===== YEAR & MONTH FILTER ===== */
+    .filter-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 20px;
+    }
+
+    .filter-top {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 8px;
-      margin-bottom: 12px;
+      gap: 12px;
       flex-wrap: wrap;
-    }
-    h1.game-title {
-      margin: 0;
-      font-size: 26px;
-      letter-spacing: 2px;
-      color: #38bdf8;
-    }
-    .music-controls {
-      display: flex;
-      gap: 6px;
-      align-items: center;
-      flex-wrap: wrap;
-    }
-    .music-select {
-      max-width: 175px;
-      padding: 6px 8px;
-      font-size: 12px;
-      font-weight: 600;
-      border-radius: 8px;
-      background: #1f2937;
-      color: #f9fafb;
-      border: 1px solid #4b5563;
-      outline: none;
-      cursor: pointer;
-    }
-    .music-select:focus,
-    .music-select:hover {
-      border-color: #38bdf8;
-    }
-    .sound-toggle {
-      padding: 6px 10px;
-      font-size: 12px;
-      font-weight: 700;
-      border-radius: 8px;
-      background: #1f2937;
-      color: #f9fafb;
-      border: 1px solid #4b5563;
-      cursor: pointer;
-      transition: background 0.15s, border-color 0.15s;
-    }
-    .sound-toggle:hover {
-      background: #374151;
-      border-color: #38bdf8;
-    }
-    canvas {
-      background: #1f2937;
-      border: 2px solid #374151;
-      border-radius: 10px;
-      touch-action: none;
-      display: block;
-      width: 100%;
-      height: auto;
-      max-width: 400px;
-    }
-    .live-toast {
-      position: absolute;
-      top: 105px;
-      left: 50%;
-      transform: translateX(-50%) scale(0.9);
-      background: linear-gradient(135deg, #f59e0b, #d97706);
-      color: #111827;
-      font-weight: 800;
-      font-size: 15px;
-      padding: 8px 18px;
-      border-radius: 999px;
-      box-shadow: 0 4px 15px rgba(245, 158, 11, 0.45);
-      pointer-events: none;
-      opacity: 0;
-      transition: opacity 0.25s ease, transform 0.25s ease;
-      white-space: nowrap;
-      z-index: 5;
-    }
-    .live-toast.show {
-      opacity: 1;
-      transform: translateX(-50%) scale(1);
-    }
-    .live-toast.rank-up {
-      background: linear-gradient(135deg, #38bdf8, #0284c7);
-      color: #ffffff;
-      box-shadow: 0 4px 15px rgba(56, 189, 248, 0.5);
-    }
-    .live-toast.danger {
-      background: linear-gradient(135deg, #ef4444, #b91c1c);
-      color: #ffffff;
-      box-shadow: 0 4px 15px rgba(239, 68, 68, 0.5);
-    }
-    .live-toast.shield {
-      background: linear-gradient(135deg, #22d3ee, #0891b2);
-      color: #042f2e;
-      box-shadow: 0 4px 15px rgba(34, 211, 238, 0.55);
-    }
-    .overlay {
-      position: absolute;
-      top: 50px;
-      left: 0;
-      width: 100%;
-      height: calc(100% - 50px);
-      background: rgba(17, 24, 39, 0.94);
-      border-radius: 10px;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-      padding: 20px;
-      text-align: center;
-      z-index: 10;
-    }
-    .overlay.hidden {
-      display: none;
-    }
-    .overlay h2 {
-      margin: 0 0 8px 0;
-      font-size: 25px;
-    }
-    .overlay p {
-      margin: 0 0 12px 0;
-      color: #9ca3af;
-      font-size: 14px;
-    }
-    .char-picker {
-      display: flex;
-      gap: 8px;
-      justify-content: center;
       margin-bottom: 14px;
-      width: 100%;
-      max-width: 320px;
     }
-    .char-btn {
-      flex: 1;
-      padding: 8px 10px;
-      border-radius: 8px;
-      border: 1px solid #4b5563;
-      background: #1f2937;
-      color: #e5e7eb;
-      font-size: 13px;
+
+    .year-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .year-btn {
+      padding: 9px 16px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--text);
+      font-size: 14px;
       font-weight: 700;
       cursor: pointer;
       transition: all 0.15s;
     }
-    .char-btn:hover {
-      border-color: #38bdf8;
-      background: #273449;
+
+    .year-btn:hover {
+      border-color: var(--primary);
     }
-    .char-btn.active {
-      border-color: #38bdf8;
-      background: rgba(56, 189, 248, 0.22);
-      color: #ffffff;
-      box-shadow: 0 0 0 1px #38bdf8;
+
+    .year-btn.active {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: #082f49;
+      border-color: transparent;
     }
-    .controls-hint {
-      margin-top: 16px;
-      padding: 10px 14px;
-      background: rgba(56, 189, 248, 0.12);
-      border: 1px solid rgba(56, 189, 248, 0.35);
-      border-radius: 8px;
-      color: #e0f2fe;
-      font-size: 13px;
-      line-height: 1.5;
-    }
-    .controls-hint kbd {
-      background: #1f2937;
-      border: 1px solid #4b5563;
-      border-radius: 4px;
-      padding: 1px 6px;
-      font-family: monospace;
-      font-weight: 700;
-      color: #38bdf8;
-    }
-    .roast-quote {
-      font-size: 20px;
-      font-weight: 800;
-      color: #fbbf24;
-      margin: 8px 0 10px 0;
-      padding: 10px 16px;
-      background: rgba(251, 191, 36, 0.12);
-      border: 1px dashed #fbbf24;
-      border-radius: 8px;
-    }
-    .top10-banner {
-      display: none;
-      font-size: 14px;
-      font-weight: 800;
-      color: #e0f2fe;
-      background: linear-gradient(135deg, rgba(56, 189, 248, 0.25), rgba(2, 132, 199, 0.35));
-      border: 1px solid #38bdf8;
-      border-radius: 999px;
-      padding: 6px 14px;
-      margin-bottom: 10px;
-    }
-    .top10-banner.show {
-      display: inline-block;
-    }
-    input[type="text"] {
-      width: 85%;
-      padding: 10px 14px;
-      font-size: 16px;
-      border-radius: 8px;
-      border: 1px solid #4b5563;
-      background: #1f2937;
-      color: #f9fafb;
-      outline: none;
-      margin-bottom: 14px;
-      text-align: center;
-    }
-    input[type="text"]:focus {
-      border-color: #38bdf8;
-    }
-    button.main-btn {
-      padding: 12px 26px;
-      font-size: 16px;
-      font-weight: 700;
-      border: none;
-      border-radius: 8px;
-      background: #38bdf8;
-      color: #0f172a;
-      cursor: pointer;
-      transition: background 0.15s, transform 0.1s;
-    }
-    button.main-btn:hover {
-      background: #7dd3fc;
-    }
-    button.main-btn:active {
-      transform: scale(0.97);
-    }
-    .btn-secondary {
-      margin-top: 10px;
-      background: #374151;
-      color: #f9fafb;
-      font-size: 14px;
-      padding: 8px 16px;
-    }
-    .btn-secondary:hover {
-      background: #4b5563;
-    }
-    .leaderboard {
-      width: 100%;
-      max-width: 400px;
-      background: #1f2937;
-      border: 2px solid #374151;
-      border-radius: 10px;
-      padding: 16px;
-      margin-top: 8px;
-    }
-    @media (min-width: 720px) {
-      .leaderboard {
-        width: 270px;
-        margin-top: 50px;
-      }
-    }
-    .leaderboard h2 {
-      margin: 0 0 12px 0;
-      font-size: 18px;
-      text-align: center;
-      color: #fbbf24;
-      border-bottom: 1px solid #374151;
-      padding-bottom: 10px;
-    }
-    .rank-status {
+
+    .year-btn span.grade {
       font-size: 11px;
-      color: #9ca3af;
+      font-weight: 600;
+      opacity: 0.85;
+      margin-left: 4px;
+    }
+
+    .month-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .month-btn {
+      padding: 8px 6px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.65);
+      color: #cbd5e1;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
       text-align: center;
-      margin-bottom: 10px;
+      transition: all 0.15s;
     }
-    .rank-list {
-      list-style: none;
-      padding: 0;
-      margin: 0;
+
+    .month-btn:hover {
+      border-color: var(--primary);
+      color: #fff;
     }
-    .rank-item {
+
+    .month-btn.active {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .month-count {
+      display: inline-block;
+      margin-left: 4px;
+      font-size: 11px;
+      color: var(--gold);
+      font-weight: 700;
+    }
+
+    .poll-filter-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .poll-filter-btn {
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: #e2e8f0;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .poll-filter-btn.active {
+      background: rgba(251, 191, 36, 0.2);
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+
+    /* ===== COMPOSER CARD ===== */
+    .composer-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 24px;
+    }
+
+    .composer-card h2 {
+      margin: 0 0 14px 0;
+      font-size: 17px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .composer-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .source-switch {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .tab-pill {
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .tab-pill.active {
+      background: rgba(244, 114, 182, 0.2);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .file-drop {
+      display: block;
+      border: 1.5px dashed rgba(56, 189, 248, 0.45);
+      border-radius: 12px;
+      padding: 14px;
+      text-align: center;
+      background: rgba(15, 23, 42, 0.55);
+      cursor: pointer;
+      font-size: 13.5px;
+      color: #cbd5e1;
+      margin-bottom: 12px;
+    }
+
+    .file-drop:hover {
+      border-color: var(--primary);
+      background: rgba(56, 189, 248, 0.08);
+    }
+
+    .preview-box {
+      margin-bottom: 12px;
+      border-radius: 12px;
+      overflow: hidden;
+      max-height: 240px;
+      display: flex;
+      justify-content: center;
+      background: #0f172a;
+      border: 1px solid var(--border);
+    }
+
+    .preview-box img,
+    .preview-box video {
+      max-height: 240px;
+      max-width: 100%;
+      object-fit: contain;
+    }
+
+    /* ===== GALLERY ===== */
+    .gallery-header {
       display: flex;
       justify-content: space-between;
-      padding: 8px 10px;
-      border-radius: 6px;
-      font-size: 15px;
-      margin-bottom: 6px;
-      background: #111827;
+      align-items: center;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+      gap: 8px;
     }
-    .rank-item:nth-child(1) {
-      border: 1px solid #fbbf24;
-      color: #fbbf24;
-      font-weight: bold;
+
+    .gallery-header h3 {
+      margin: 0;
+      font-size: 18px;
     }
-    .rank-item:nth-child(2) {
-      color: #e5e7eb;
-      font-weight: 600;
+
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      gap: 18px;
     }
-    .rank-item:nth-child(3) {
-      color: #d97706;
-      font-weight: 600;
+
+    .memory-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.15s, border-color 0.15s;
     }
-    .empty-rank {
+
+    .memory-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(56, 189, 248, 0.45);
+    }
+
+    .media-thumb {
+      position: relative;
+      width: 100%;
+      height: 210px;
+      background: #020617;
+      cursor: pointer;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .media-thumb img,
+    .media-thumb video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .media-type-badge {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--border);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 999px;
+    }
+
+    .time-badge {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      background: rgba(56, 189, 248, 0.92);
+      color: #082f49;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 4px 9px;
+      border-radius: 999px;
+    }
+
+    .video-placeholder {
       text-align: center;
-      color: #9ca3af;
-      font-size: 14px;
-      padding: 20px 0;
+      padding: 16px;
+      color: #e2e8f0;
+    }
+
+    .video-placeholder .play-icon {
+      font-size: 38px;
+      display: block;
+      margin-bottom: 6px;
+    }
+
+    .card-body {
+      padding: 14px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .card-caption {
+      margin: 0;
+      font-size: 14.5px;
+      color: #f1f5f9;
+      word-break: break-word;
+    }
+
+    /* ===== POLL BUTTONS ===== */
+    .poll-section {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .poll-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.75);
+      color: #cbd5e1;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .poll-btn:hover {
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .poll-btn.voted {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-top: 1px solid var(--border);
+      padding-top: 8px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .del-btn {
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid var(--border);
+      color: var(--danger);
+      border-radius: 8px;
+      padding: 4px 9px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* ===== COMMENTS ===== */
+    .comments-box {
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .comment-list {
+      max-height: 140px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .comment-item {
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+      border-radius: 8px;
+      padding: 6px 9px;
+      font-size: 12.5px;
+      word-break: break-word;
+    }
+
+    .comment-author {
+      font-weight: 700;
+      color: var(--primary);
+      margin-right: 6px;
+    }
+
+    .comment-form {
+      display: flex;
+      gap: 6px;
+    }
+
+    .comment-input {
+      flex: 1;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--text);
+      font-size: 12.5px;
+      outline: none;
+    }
+
+    .comment-input:focus {
+      border-color: var(--primary);
+    }
+
+    .comment-send-btn {
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: none;
+      background: var(--primary);
+      color: #082f49;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .empty-state {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 44px 20px;
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: 16px;
+      color: var(--muted);
+    }
+
+    /* ===== LIGHTBOX MODAL ===== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.9);
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 820px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      overflow: hidden;
+    }
+
+    .modal-media {
+      background: #000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      max-height: 70vh;
+    }
+
+    .modal-media img,
+    .modal-media video {
+      max-width: 100%;
+      max-height: 70vh;
+    }
+
+    .modal-media iframe {
+      width: 100%;
+      height: 450px;
+      border: none;
+    }
+
+    .modal-info {
+      padding: 16px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #0f172a;
+      border: 1px solid var(--primary);
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      font-weight: 600;
+      z-index: 60;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
     }
   </style>
 </head>
 <body>
-  <div class="container">
-    <div class="game-wrapper">
-      <div class="header-bar">
-        <h1 class="game-title">ALCC1</h1>
-        <div class="music-controls">
-          <select id="musicSelect" class="music-select" title="Chọn nhạc nền"></select>
-          <label for="audioFileInput" class="sound-toggle" title="Chèn file nhạc từ máy">📁 Chèn</label>
-          <input type="file" id="audioFileInput" accept="audio/*,video/*" style="display: none;" />
-          <button id="soundToggle" class="sound-toggle">🔊 Bật</button>
-        </div>
-      </div>
 
-      <canvas id="game" width="400" height="560"></canvas>
-      <div id="liveToast" class="live-toast"></div>
+  <!-- ===== MÀN HÌNH ĐĂNG NHẬP NỘI BỘ ABC05 ===== -->
+  <section id="loginScreen" class="login-screen">
+    <div class="login-card">
+      <div class="class-badge">🎓 ABC05 • NIÊN KHÓA 2023 – 2026</div>
+      <h1>Memories</h1>
+      <p class="sub">Đăng nhập bằng họ tên và ngày tháng năm sinh của thành viên để xem & gửi ảnh, video kỷ niệm.</p>
 
-      <div id="startScreen" class="overlay">
-        <h2>Chào mừng đến ALCC1</h2>
-        <p>Chọn nhân vật & nhập tên để lưu BXH</p>
-        <div class="char-picker" role="group" aria-label="Chọn nhân vật">
-          <button type="button" class="char-btn active" data-char="boy">🧑 Nam</button>
-          <button type="button" class="char-btn" data-char="girl">👩 Nữ</button>
-          <button type="button" class="char-btn" data-char="dog">🐶 Chó</button>
+      <form id="loginForm" autocomplete="off">
+        <div class="form-group">
+          <label for="loginName">Họ và tên thành viên</label>
+          <input
+            type="text"
+            id="loginName"
+            class="form-control"
+            list="studentList"
+            placeholder="Ví dụ: Nguyễn Văn A"
+            required
+          />
+          <datalist id="studentList"></datalist>
         </div>
-        <input type="text" id="playerNameInput" placeholder="Tên người chơi..." maxlength="15" />
-        <button id="startBtn" class="main-btn">Chan đê!</button>
-        <div class="controls-hint">
-          Dùng <kbd>A</kbd>, <kbd>D</kbd> hoặc <kbd>←</kbd> <kbd>→</kbd> (hoặc kéo chuột/cảm ứng) để né đá! Bấm <kbd>M</kbd> để đổi nhạc.<br />
-          Trên <strong>50 đá</strong>: đá di chuyển ngang · Trên <strong>100 đá</strong>: nhiều đá hơn!
-        </div>
-      </div>
 
-      <div id="gameOverScreen" class="overlay hidden">
-        <h2 style="color: #f87171;">Game Over!</h2>
-        <div id="roastQuote" class="roast-quote"></div>
-        <div id="top10Banner" class="top10-banner"></div>
-        <p id="finalScoreText" style="font-size: 17px; color: #f9fafb;"></p>
-        <button id="restartBtn" class="main-btn">Chan lại</button>
-        <button id="changeNameBtn" class="main-btn btn-secondary">Làm lại cuộc đời</button>
+        <div class="form-group">
+          <label for="loginPass">Mật khẩu (Ngày tháng năm sinh — ddmmyyyy)</label>
+          <input
+            type="password"
+            id="loginPass"
+            class="form-control"
+            placeholder="Ví dụ: 01012008"
+            required
+          />
+        </div>
+
+        <div id="loginError" class="login-error"></div>
+
+        <button type="submit" class="btn btn-primary">Tiếp tục</button>
+      </form>
+
+      <div class="login-hint">
+        💡 Ví dụ: Tên đăng nhập <strong>Nguyễn Văn A</strong> — Mật khẩu <strong>01012008</strong> (nhập liền 8 số ngày sinh).
       </div>
     </div>
+  </section>
 
-    <div class="leaderboard">
-      <h2>🏆 TOP 10 ĐÁ THỦ</h2>
-      <div id="rankStatus" class="rank-status">BXH thiết bị này</div>
-      <ul id="rankList" class="rank-list"></ul>
+  <!-- ===== CÂU HỎI XÁC THỰC GVCN 10 GIÂY ===== -->
+  <section id="quizScreen" class="login-screen hidden">
+    <div class="login-card">
+      <div class="class-badge">⏱️ XÁC THỰC THÀNH VIÊN ABC05</div>
+      <h1>GVCN lớp 12 tên gì?</h1>
+      <p class="sub">Ghi 1 chữ, viết hoa chữ đầu. Trả lời sai hoặc hết giờ sẽ bị đăng xuất.</p>
+
+      <div class="timer-row">
+        <span>Thời gian còn lại:</span>
+        <span id="quizTimer" class="timer-badge">10s</span>
+      </div>
+
+      <form id="quizForm" autocomplete="off">
+        <div class="form-group">
+          <label for="quizAnswer">Tên GVCN lớp 12</label>
+          <input
+            type="text"
+            id="quizAnswer"
+            class="form-control"
+            placeholder="Ghi 1 chữ, viết hoa chữ đầu..."
+            required
+          />
+        </div>
+
+        <div id="quizError" class="login-error"></div>
+
+        <button type="submit" class="btn btn-primary">Xác nhận đáp án</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- ===== ĐẶT LẠI TÊN THAM GIA SAU KHI QUA CÂU HỎI ===== -->
+  <section id="renameScreen" class="login-screen hidden">
+    <div class="login-card">
+      <div class="class-badge">✅ ĐÃ VƯỢT QUA CÂU HỎI</div>
+      <h1>Đặt tên tham gia</h1>
+      <p class="sub">Bạn có thể đặt lại tên hiển thị dùng khi đăng bài và bình luận trong kho Memories.</p>
+
+      <form id="renameForm" autocomplete="off">
+        <div class="form-group">
+          <label for="displayNameInput">Tên hiển thị tham gia</label>
+          <input
+            type="text"
+            id="displayNameInput"
+            class="form-control"
+            maxlength="40"
+            placeholder="Nhập tên bạn muốn hiển thị..."
+            required
+          />
+        </div>
+
+        <button type="submit" class="btn btn-primary">Vào kho Memories</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- ===== GIAO DIỆN CHÍNH ===== -->
+  <div id="appShell" class="hidden">
+    <header class="app-header">
+      <div class="header-inner">
+        <div class="brand">
+          <div class="brand-logo">📸</div>
+          <div>
+            <h1 class="brand-title">Memories — ABC05</h1>
+            <div class="brand-sub" id="syncStatusText">Đang tải dữ liệu...</div>
+          </div>
+        </div>
+
+        <div class="bgm-bar" id="bgmBar">
+          <span>🎵</span>
+          <span id="bgmTrackName" style="max-width: 185px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Nhạc nền ABC05</span>
+          <button id="bgmToggleBtn" class="bgm-btn" type="button">▶ Phát</button>
+          <button id="bgmNextBtn" class="bgm-btn" type="button" title="Đổi bài nhạc nền">⏭</button>
+          <label for="bgmFileInput" class="bgm-btn" title="Chọn file nhạc từ máy" style="cursor:pointer;">📂</label>
+          <input type="file" id="bgmFileInput" accept="audio/*" class="hidden" />
+        </div>
+
+        <div class="user-actions">
+          <div class="user-pill">
+            <span id="syncDot" class="sync-dot"></span>
+            <span id="currentUserLabel">Thành viên</span>
+          </div>
+          <button id="toggleComposerBtn" class="btn btn-ghost" type="button">+ Gửi ảnh / video</button>
+          <button id="logoutBtn" class="btn btn-ghost" type="button">Đăng xuất</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- BỘ LỌC NĂM, THÁNG (2023 - 2026) & HẠNG MỤC BÌNH CHỌN -->
+      <section class="filter-panel">
+        <div class="filter-top">
+          <div class="year-tabs" id="yearTabs"></div>
+          <button id="allYearsBtn" class="btn btn-ghost" type="button">Tất cả 2023–2026</button>
+        </div>
+        <div class="month-grid" id="monthGrid"></div>
+        <div class="poll-filter-row" id="pollFilterRow"></div>
+      </section>
+
+      <!-- FORM ĐĂNG ẢNH / VIDEO KỶ NIỆM -->
+      <section id="composerCard" class="composer-card">
+        <h2>✨ Lưu giữ khoảnh khắc mới</h2>
+        <form id="memoryForm">
+          <div class="composer-grid">
+            <div class="form-group" style="margin:0;">
+              <label for="postAuthor">Người gửi</label>
+              <input type="text" id="postAuthor" class="form-control" readonly />
+            </div>
+            <div class="form-group" style="margin:0;">
+              <label for="postYear">Năm kỷ niệm</label>
+              <select id="postYear" class="form-control">
+                <option value="2023">Năm 2023</option>
+                <option value="2024">Năm 2024</option>
+                <option value="2025">Năm 2025</option>
+                <option value="2026">Năm 2026</option>
+              </select>
+            </div>
+            <div class="form-group" style="margin:0;">
+              <label for="postMonth">Tháng</label>
+              <select id="postMonth" class="form-control"></select>
+            </div>
+          </div>
+
+          <div class="source-switch">
+            <button type="button" class="tab-pill active" data-mode="file">🖼️ Chọn ảnh / video từ máy</button>
+            <button type="button" class="tab-pill" data-mode="link">🔗 Dán link Video / Ảnh (YouTube, Drive, MP4)</button>
+          </div>
+
+          <div id="fileInputWrap">
+            <label for="mediaFileInput" class="file-drop" id="fileDropLabel">
+              Bấm để chọn ảnh hoặc file video từ máy (lưu trên máy qua IndexedDB; để chia sẻ video cho cả lớp trên GitHub nên dùng link YouTube/Drive)
+            </label>
+            <input type="file" id="mediaFileInput" accept="image/*,video/*" class="hidden" />
+          </div>
+
+          <div id="linkInputWrap" class="hidden" style="margin-bottom: 12px;">
+            <input
+              type="url"
+              id="mediaUrlInput"
+              class="form-control"
+              placeholder="Dán link YouTube, Google Drive (chia sẻ công khai) hoặc link ảnh/video .mp4..."
+            />
+          </div>
+
+          <div id="previewBox" class="preview-box hidden"></div>
+
+          <div class="form-group">
+            <label for="postCaption">Lời nhắn / Chú thích kỷ niệm</label>
+            <input
+              type="text"
+              id="postCaption"
+              class="form-control"
+              maxlength="180"
+              placeholder="Ví dụ: Liên hoan 20/11 cả nhóm quẩy hết mình..."
+              required
+            />
+          </div>
+
+          <button type="submit" class="btn btn-primary" id="submitMemoryBtn">Đăng lên dòng thời gian</button>
+        </form>
+      </section>
+
+      <!-- DANH SÁCH KỶ NIỆM -->
+      <div class="gallery-header">
+        <h3 id="galleryHeading">Memories 2023 – 2026</h3>
+        <span id="galleryCount" style="font-size: 13px; color: var(--muted);">0 mục</span>
+      </div>
+
+      <section id="galleryGrid" class="gallery-grid"></section>
+    </main>
+  </div>
+
+  <!-- MODAL XEM CHI TIẾT -->
+  <div id="lightboxModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div id="modalMedia" class="modal-media"></div>
+      <div class="modal-info">
+        <div>
+          <div id="modalCaption" style="font-weight: 700; font-size: 16px; margin-bottom: 4px;"></div>
+          <div id="modalMeta" style="font-size: 13px; color: var(--muted);"></div>
+        </div>
+        <button id="closeModalBtn" class="btn btn-ghost" type="button">Đóng ✕</button>
+      </div>
     </div>
   </div>
 
+  <div id="toast" class="toast hidden"></div>
+
   <script>
-    const SHARED_DB_URL = "https://alcc69-88a76-default-rtdb.firebaseio.com";
-    const FALLBACK_DB_URLS = [
-      "https://alcc69-88a76-default-rtdb.firebaseio.com",
-      "https://alcc69-88a76-default-rtdb.asia-southeast1.firebasedatabase.app"
+    // Dán URL Firebase Realtime Database của bạn vào đây để đồng bộ chung trên mọi thiết bị
+    const FIREBASE_DB_URL = "";
+    const GVCN_ANSWER = "Loan";
+    const QUIZ_SECONDS = 10;
+
+    // 12 bài nhạc nền theo các file đính kèm — khi đưa lên GitHub, đặt file vào thư mục ./music/
+    const BGM_PLAYLIST = [
+      { title: "Bài 1 (nhac1.mp3)", url: "./music/nhac1.mp3", mood: "party" },
+      { title: "Bài 2 (nhac2.mp3)", url: "./music/nhac2.mp3", mood: "ballad" },
+      { title: "Bài 3 (nhac3.mp3)", url: "./music/nhac3.mp3", mood: "ballad" },
+      { title: "Bài 4 (nhac4.mp3)", url: "./music/nhac4.mp3", mood: "party" },
+      { title: "Bài 5 (nhac5.mp3)", url: "./music/nhac5.mp3", mood: "ballad" },
+      { title: "Bài 6 (nhac6.mp3)", url: "./music/nhac6.mp3", mood: "ballad" },
+      { title: "Bài 7 (nhac7.mp3)", url: "./music/nhac7.mp3", mood: "party" },
+      { title: "Bài 8 (nhac8.mp3)", url: "./music/nhac8.mp3", mood: "party" },
+      { title: "Bài 9 (nhac9.mp3)", url: "./music/nhac9.mp3", mood: "ballad" },
+      { title: "Bài 10 (nhac10.mp3)", url: "./music/nhac10.mp3", mood: "ballad" },
+      { title: "Bài 11 — Kỷ niệm & mưa rơi (nhac11.mp3)", url: "./music/nhac11.mp3", mood: "ballad" },
+      { title: "Bài 12 — Party sôi động (nhac12.mp3)", url: "./music/nhac12.mp3", mood: "party" }
     ];
 
-    const canvas = document.getElementById("game");
-    const ctx = canvas.getContext("2d");
+    const CLASS_MEMBERS = [
+      { name: "Nguyễn Văn A", dob: "01012008" },
+      { name: "Phan Lê Bảo Ngân", dob: "01012008" },
+      { name: "Nguyễn Minh Vũ", dob: "13072008" },
+      { name: "Hồ Thị Như Ý", dob: "26042008" },
+      { name: "Trần Thanh Thúy", dob: "23042008" },
+      { name: "Văn Quỳnh Anh", dob: "04012008" },
+      { name: "Phạm Phúc Uyên Đang", dob: "20062008" },
+      { name: "Hồ Quang Minh", dob: "03112008" },
+      { name: "Võ Đăng Khoa", dob: "25082008" },
+      { name: "Hoàng Khánh Linh", dob: "27112008" },
+      { name: "Trần Thiên Phúc", dob: "18032008" },
+      { name: "Nguyễn Thiên Phát", dob: "23032008" },
+      { name: "Trương Công Phú", dob: "25022008" },
+      { name: "Lê Võ Nhật Quang", dob: "03092008" },
+      { name: "Đoàn Nguyễn Phúc Nguyên", dob: "25092008" },
+      { name: "Trần Bảo Ngọc", dob: "10052008" },
+      { name: "Phan Thành Nghĩa", dob: "24082008" },
+      { name: "Nguyễn Đỗ Uyên Nhi", dob: "11072008" },
+      { name: "Hoàng Diễm Như", dob: "25092008" },
+      { name: "Đinh Vũ Ái Như", dob: "26112008" },
+      { name: "Cao Minh Nhật", dob: "11012008" },
+      { name: "Trần Nam Tú", dob: "15012008" },
+      { name: "Nguyễn Thị Phương Trinh", dob: "19012008" },
+      { name: "Trần Nguyễn Tường Vy", dob: "17082008" },
+      { name: "Vũ Phương Thảo", dob: "23072008" },
+      { name: "Nguyễn Minh Thư", dob: "27062008" },
+      { name: "Lê Minh Duy", dob: "27092008" },
+      { name: "Lê Ngọc Dung", dob: "07112008" },
+      { name: "Huỳnh Minh Đức", dob: "23072008" },
+      { name: "Phạm Minh Hoàng", dob: "20062008" },
+      { name: "Vũ Thuý Hằng", dob: "11112008" },
+      { name: "Ngô Gia Hân", dob: "26112008" },
+      { name: "Trần Vân Anh", dob: "06042008" },
+      { name: "Nguyễn Trần Bảo Châu", dob: "06072008" },
+      { name: "Nguyễn Thị Phước An", dob: "31032008" },
+      { name: "Vũ Hoàng Vĩnh Lộc", dob: "06092008" },
+      { name: "Võ Phú Nhã My", dob: "11092008" },
+      { name: "Nguyễn Trọng Vĩnh Khang", dob: "20042008" },
+      { name: "Hà Quốc Hưng", dob: "29012008" },
+      { name: "Lê Hoàng Huy", dob: "22022008" },
+      { name: "Diệp Tuấn Kiệt", dob: "14032008" },
+      { name: "Phan Mai Anh Khoa", dob: "19022008" },
+      { name: "Nguyễn Đình Quốc Khánh", dob: "10032008" }
+    ];
 
-    const startScreen = document.getElementById("startScreen");
-    const gameOverScreen = document.getElementById("gameOverScreen");
-    const charButtons = Array.from(document.querySelectorAll(".char-btn"));
-    const playerNameInput = document.getElementById("playerNameInput");
-    const startBtn = document.getElementById("startBtn");
-    const restartBtn = document.getElementById("restartBtn");
-    const changeNameBtn = document.getElementById("changeNameBtn");
-    const finalScoreText = document.getElementById("finalScoreText");
-    const roastQuote = document.getElementById("roastQuote");
-    const top10Banner = document.getElementById("top10Banner");
-    const rankList = document.getElementById("rankList");
-    const rankStatus = document.getElementById("rankStatus");
-    const liveToast = document.getElementById("liveToast");
-    const soundToggle = document.getElementById("soundToggle");
-    const musicSelect = document.getElementById("musicSelect");
-    const audioFileInput = document.getElementById("audioFileInput");
+    const YEARS = [
+      { year: 2023, label: "2023" },
+      { year: 2024, label: "2024" },
+      { year: 2025, label: "2025" },
+      { year: 2026, label: "2026" }
+    ];
 
-    const STORAGE_KEY = "alcc1_top10_scores_v4";
-    const POINTS_PER_DODGE = 10;
-    const ROCKS_PER_LEVEL = 20;
-    const SWAY_START_ROCKS = 50;
-    const DARK_START_ROCKS = 100;
-    const SHIELD_DURATION_MS = 3000;
+    const POLL_CATEGORIES = [
+      { key: "favorite", label: "Yêu thích nhất", icon: "💖" },
+      { key: "funniest", label: "Thú vị nhất", icon: "✨" },
+      { key: "emotional", label: "Cảm xúc nhất", icon: "🥹" },
+      { key: "nostalgic", label: "Hoài niệm nhất", icon: "🕰️" },
+      { key: "hilarious", label: "Bựa nhất", icon: "🤣" }
+    ];
 
-    let selectedCharacter = "boy";
-    let currentPlayer = "";
-    let isPlaying = false;
-    let currentLiveRank = null;
-    let toastTimeout = null;
-    let dodgedRocks = 0;
-    let difficultyLevel = 1;
-    let gameFrame = 0;
-    let shieldUntilTime = 0;
-    let shieldDropCooldown = 0;
-    let sharedScoresCache = null;
-    let resolvedDbUrl = null;
+    const LOCAL_MEMORIES_KEY = "abc05_memories_2023_2026_v3";
+    const SESSION_USER_KEY = "abc05_logged_in_user_v1";
 
-    charButtons.forEach((btn) => {
-      btn.addEventListener("click", () => {
-        selectedCharacter = btn.dataset.char || "boy";
-        charButtons.forEach((b) => b.classList.toggle("active", b === btn));
-      });
-    });
+    let pendingAccount = null;
+    let activeDisplayName = "";
+    let memories = [];
+    let mediaBlobMap = {};
+    let selectedYear = "all";
+    let selectedMonth = "all";
+    let selectedPollSort = "all";
+    let uploadMode = "file";
+    let pendingMediaFile = null;
+    let pendingMediaPreviewUrl = "";
+    let quizCountdownId = null;
 
-    const SoundEngine = (() => {
-      let ctxAudio = null;
-      let isMuted = false;
-      let unlocked = false;
-      let currentMode = "lobby";
-      let bgTimer = null;
-      let stepIndex = 0;
-      let activeSynthIndex = 0;
-      let activeMediaIdx = -1;
-      let useMedia = false;
-
-      const mediaAudio = document.createElement("audio");
-      mediaAudio.loop = true;
-      mediaAudio.preload = "auto";
-      mediaAudio.volume = 0.65;
-
-      const REPO_AUDIO_TRACKS = [
-        { name: "Nhạc 1 (nhac1.mp3.mp3)", src: "./nhac1.mp3.mp3" },
-        { name: "Nhạc 2 (nhac2.mp3.mp3)", src: "./nhac2.mp3.mp3" },
-        { name: "Nhạc 3 (nhac3.mp3.mp3)", src: "./nhac3.mp3.mp3" },
-        { name: "Nhạc 4 (nhac4.mp3.mp3)", src: "./nhac4.mp3.mp3" },
-        { name: "Nhạc 5 (nhac5.mp3.mp3)", src: "./nhac5.mp3.mp3" },
-        { name: "Nhạc 6 (nhac6.mp3.mp3)", src: "./nhac6.mp3.mp3" },
-        { name: "Nhạc 7 (nhac7.mp3.mp3)", src: "./nhac7.mp3.mp3" },
-        { name: "Nhạc 8 (nhac8.mp3.mp3)", src: "./nhac8.mp3.mp3" }
-      ];
-
-      mediaAudio.addEventListener("error", () => {
-        useMedia = false;
-        activeMediaIdx = -1;
-        if (!isMuted && unlocked) restartLoop();
-      });
-
-      const SYNTH_TRACKS = [
-        {
-          name: "Midnight Lo-fi",
-          tempo: 175,
-          chords: [
-            [220.0, 261.63, 329.63, 392.0],
-            [174.61, 220.0, 261.63, 329.63],
-            [130.81, 164.81, 196.0, 246.94],
-            [196.0, 246.94, 293.66, 349.23]
-          ],
-          melody: [
-            659.25, 587.33, 523.25, 493.88,
-            523.25, 659.25, 587.33, 523.25,
-            493.88, 523.25, 659.25, 783.99,
-            698.46, 659.25, 587.33, 493.88
-          ],
-          bass: [110.0, 110.0, 87.31, 87.31, 130.81, 130.81, 98.0, 98.0]
-        },
-        {
-          name: "City Night Synth",
-          tempo: 152,
-          chords: [
-            [196.0, 246.94, 293.66, 369.99],
-            [164.81, 196.0, 246.94, 293.66],
-            [130.81, 164.81, 196.0, 246.94],
-            [146.83, 185.0, 220.0, 293.66]
-          ],
-          melody: [
-            739.99, 659.25, 587.33, 493.88,
-            587.33, 659.25, 739.99, 880.0,
-            783.99, 659.25, 587.33, 493.88,
-            587.33, 739.99, 880.0, 739.99
-          ],
-          bass: [98.0, 98.0, 82.41, 82.41, 65.41, 65.41, 73.42, 73.42]
-        },
-        {
-          name: "Sunset Chill",
-          tempo: 185,
-          chords: [
-            [174.61, 220.0, 261.63, 329.63],
-            [196.0, 246.94, 293.66, 392.0],
-            [164.81, 207.65, 246.94, 329.63],
-            [220.0, 261.63, 329.63, 392.0]
-          ],
-          melody: [
-            659.25, 523.25, 587.33, 659.25,
-            783.99, 659.25, 587.33, 493.88,
-            659.25, 622.25, 587.33, 523.25,
-            523.25, 587.33, 659.25, 523.25
-          ],
-          bass: [87.31, 87.31, 98.0, 98.0, 82.41, 82.41, 110.0, 110.0]
-        },
-        {
-          name: "Hyper Rush",
-          tempo: 136,
-          chords: [
-            [220.0, 261.63, 329.63],
-            [174.61, 220.0, 261.63],
-            [130.81, 164.81, 196.0],
-            [196.0, 246.94, 293.66]
-          ],
-          melody: [
-            440.0, 523.25, 659.25, 783.99,
-            698.46, 659.25, 587.33, 523.25,
-            523.25, 659.25, 783.99, 1046.5,
-            987.77, 880.0, 783.99, 659.25
-          ],
-          bass: [110.0, 110.0, 87.31, 87.31, 130.81, 130.81, 98.0, 98.0]
-        }
-      ];
-
-      function ensureContext() {
-        if (!ctxAudio) {
-          const AudioCtx = window.AudioContext || window.webkitAudioContext;
-          if (AudioCtx) ctxAudio = new AudioCtx();
-        }
-        if (ctxAudio && ctxAudio.state === "suspended") {
-          ctxAudio.resume().catch(() => {});
-        }
-        unlocked = true;
-      }
-
-      function playTone(freq, type = "sine", duration = 0.16, gainPeak = 0.06, delay = 0, slideTo = null) {
-        if (isMuted || !ctxAudio) return;
-        const now = ctxAudio.currentTime + delay;
-        const osc = ctxAudio.createOscillator();
-        const gain = ctxAudio.createGain();
-        osc.type = type;
-        osc.frequency.setValueAtTime(freq, now);
-        if (slideTo) {
-          osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), now + duration);
-        }
-        gain.gain.setValueAtTime(0.0001, now);
-        gain.gain.linearRampToValueAtTime(gainPeak, now + 0.015);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-        osc.connect(gain);
-        gain.connect(ctxAudio.destination);
-        osc.start(now);
-        osc.stop(now + duration + 0.02);
-      }
-
-      function stopLoop() {
-        if (bgTimer) {
-          clearInterval(bgTimer);
-          bgTimer = null;
-        }
-        mediaAudio.pause();
-      }
-
-      function tickLoop() {
-        if (isMuted || useMedia) return;
-        ensureContext();
-        const track = SYNTH_TRACKS[activeSynthIndex] || SYNTH_TRACKS[0];
-        const chordIdx = Math.floor(stepIndex / 4) % track.chords.length;
-        const chord = track.chords[chordIdx];
-        const melFreq = track.melody[stepIndex % track.melody.length];
-        const bassFreq = track.bass[Math.floor(stepIndex / 2) % track.bass.length];
-
-        if (stepIndex % 4 === 0) {
-          chord.forEach((f) => playTone(f, "triangle", 0.45, currentMode === "game" ? 0.022 : 0.016, 0));
-        }
-        if (stepIndex % 2 === 0) {
-          playTone(bassFreq, "sine", 0.25, currentMode === "game" ? 0.045 : 0.03, 0);
-        }
-        const melGain = currentMode === "gameover" ? 0.02 : (currentMode === "game" ? 0.035 : 0.025);
-        playTone(melFreq, "sine", 0.18, melGain, 0);
-        stepIndex++;
-      }
-
-      function restartLoop() {
-        stopLoop();
-        if (isMuted) return;
-        if (useMedia && REPO_AUDIO_TRACKS[activeMediaIdx]) {
-          const targetSrc = REPO_AUDIO_TRACKS[activeMediaIdx].src;
-          if (!mediaAudio.src.endsWith(targetSrc.replace("./", "/")) && mediaAudio.src !== targetSrc) {
-            mediaAudio.src = targetSrc;
-          }
-          mediaAudio.play().catch(() => {});
+    // ===== INDEXEDDB LƯU FILE MEDIA NẶNG (VIDEO / ẢNH) =====
+    function openMediaDb() {
+      return new Promise((resolve, reject) => {
+        if (!window.indexedDB) {
+          resolve(null);
           return;
         }
-        ensureContext();
-        const track = SYNTH_TRACKS[activeSynthIndex] || SYNTH_TRACKS[0];
-        const intervalMs = currentMode === "gameover" ? Math.round(track.tempo * 1.35) : track.tempo;
-        tickLoop();
-        bgTimer = setInterval(tickLoop, intervalMs);
-      }
-
-      function setMode(mode) {
-        currentMode = mode;
-        if (unlocked && !isMuted) restartLoop();
-      }
-
-      function selectByValue(val) {
-        if (val.startsWith("media:")) {
-          const idx = Number(val.split(":")[1]);
-          if (REPO_AUDIO_TRACKS[idx]) {
-            activeMediaIdx = idx;
-            useMedia = true;
-            ensureContext();
-            if (!isMuted) restartLoop();
-            return REPO_AUDIO_TRACKS[idx].name;
+        const req = indexedDB.open("abc05_memories_media_db", 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains("blobs")) {
+            db.createObjectStore("blobs");
           }
-        } else if (val.startsWith("synth:")) {
-          const idx = Number(val.split(":")[1]);
-          if (SYNTH_TRACKS[idx]) {
-            activeSynthIndex = idx;
-            useMedia = false;
-            stepIndex = 0;
-            ensureContext();
-            if (!isMuted) restartLoop();
-            return SYNTH_TRACKS[idx].name;
-          }
-        }
-        return "";
-      }
-
-      function loadFile(file) {
-        if (!file) return "";
-        const url = URL.createObjectURL(file);
-        const cleanName = file.name.replace(/\.[^/.]+$/, "");
-        REPO_AUDIO_TRACKS.unshift({ name: `📁 ${cleanName}`, src: url });
-        activeMediaIdx = 0;
-        useMedia = true;
-        if (!isMuted) {
-          stopLoop();
-          mediaAudio.src = url;
-          mediaAudio.play().catch(() => {});
-        }
-        return cleanName;
-      }
-
-      function toggleMute() {
-        isMuted = !isMuted;
-        if (isMuted) {
-          stopLoop();
-        } else {
-          ensureContext();
-          restartLoop();
-        }
-        return isMuted;
-      }
-
-      function getSelectedValue() {
-        return useMedia && activeMediaIdx >= 0 ? `media:${activeMediaIdx}` : `synth:${activeSynthIndex}`;
-      }
-
-      return {
-        unlock: () => {
-          ensureContext();
-          if (!isMuted && !bgTimer && !useMedia) restartLoop();
-        },
-        setMode,
-        selectByValue,
-        loadFile,
-        toggleMute,
-        getSelectedValue,
-        getMediaTracks: () => REPO_AUDIO_TRACKS,
-        getSynthTracks: () => SYNTH_TRACKS,
-        isMuted: () => isMuted,
-        sfxDodge: () => {
-          ensureContext();
-          playTone(587.33, "sine", 0.08, 0.035, 0, 783.99);
-        },
-        sfxShield: () => {
-          ensureContext();
-          playTone(523.25, "triangle", 0.12, 0.06, 0);
-          playTone(659.25, "triangle", 0.12, 0.06, 0.07);
-          playTone(783.99, "triangle", 0.18, 0.07, 0.14);
-        },
-        sfxBlock: () => {
-          ensureContext();
-          playTone(320, "sawtooth", 0.14, 0.05, 0, 180);
-        },
-        sfxLevelUp: () => {
-          ensureContext();
-          playTone(523.25, "triangle", 0.1, 0.05, 0);
-          playTone(659.25, "triangle", 0.1, 0.05, 0.08);
-          playTone(1046.5, "triangle", 0.2, 0.06, 0.16);
-        },
-        sfxGameOver: () => {
-          ensureContext();
-          playTone(392.0, "sawtooth", 0.2, 0.06, 0, 349.23);
-          playTone(329.63, "sawtooth", 0.22, 0.06, 0.18, 261.63);
-          playTone(196.0, "sawtooth", 0.35, 0.06, 0.38, 130.81);
-        }
-      };
-    })();
-
-    function syncAudioUi() {
-      soundToggle.textContent = SoundEngine.isMuted() ? "🔇 Tắt" : "🔊 Bật";
-      musicSelect.innerHTML = "";
-
-      const mediaGroup = document.createElement("optgroup");
-      mediaGroup.label = "File nhạc";
-      SoundEngine.getMediaTracks().forEach((t, idx) => {
-        const opt = document.createElement("option");
-        opt.value = `media:${idx}`;
-        opt.textContent = t.name;
-        mediaGroup.appendChild(opt);
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
       });
-
-      const synthGroup = document.createElement("optgroup");
-      synthGroup.label = "Nhạc nền có sẵn";
-      SoundEngine.getSynthTracks().forEach((t, idx) => {
-        const opt = document.createElement("option");
-        opt.value = `synth:${idx}`;
-        opt.textContent = t.name;
-        synthGroup.appendChild(opt);
-      });
-
-      musicSelect.appendChild(mediaGroup);
-      musicSelect.appendChild(synthGroup);
-      musicSelect.value = SoundEngine.getSelectedValue();
     }
 
-    musicSelect.addEventListener("change", () => {
-      const label = SoundEngine.selectByValue(musicSelect.value);
-      syncAudioUi();
-      if (label) showToast(`🎵 ${label}`, "rank-up");
-    });
-
-    soundToggle.addEventListener("click", () => {
-      SoundEngine.toggleMute();
-      syncAudioUi();
-    });
-
-    audioFileInput.addEventListener("change", (e) => {
-      const file = e.target.files && e.target.files[0];
-      if (file) {
-        const name = SoundEngine.loadFile(file);
-        syncAudioUi();
-        showToast(`🎵 Đã chọn: ${name}`, "rank-up");
-      }
-      audioFileInput.value = "";
-    });
-
-    function showToast(message, type = "") {
-      liveToast.textContent = message;
-      liveToast.className = "live-toast show" + (type ? " " + type : "");
-      if (toastTimeout) clearTimeout(toastTimeout);
-      toastTimeout = setTimeout(() => {
-        liveToast.className = "live-toast";
-      }, 1700);
-    }
-
-    function getRoastByScore(score) {
-      if (score < 1000) return "Có trình không?";
-      if (score < 1500) return "Trình là gì?";
-      if (score < 2500) return "Chỉ có thế thôi à!";
-      if (score < 5000) return "Cơ bản thôi!";
-      return "Được đấy!";
-    }
-
-    function getDbCandidates() {
-      const primary = SHARED_DB_URL.trim().replace(/\/+$/, "");
-      const list = [];
-      if (primary) list.push(primary);
-      for (const u of FALLBACK_DB_URLS) {
-        const clean = u.trim().replace(/\/+$/, "");
-        if (clean && !list.includes(clean)) list.push(clean);
-      }
-      if (resolvedDbUrl) {
-        return [resolvedDbUrl, ...list.filter((x) => x !== resolvedDbUrl)];
-      }
-      return list;
-    }
-
-    function hasSharedBoard() {
-      return getDbCandidates().length > 0;
-    }
-
-    function normalizeTop10(list) {
-      if (!Array.isArray(list)) return [];
-      return [...list]
-        .filter((item) => item && typeof item.name === "string" && typeof item.score === "number")
-        .sort((a, b) => b.score - a.score || (a.date || 0) - (b.date || 0))
-        .slice(0, 10);
-    }
-
-    function getLocalScores() {
+    async function saveMediaBlobToDb(id, blob) {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        const parsed = raw ? JSON.parse(raw) : [];
-        return normalizeTop10(parsed);
+        const db = await openMediaDb();
+        if (!db) return;
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction("blobs", "readwrite");
+          tx.objectStore("blobs").put(blob, id);
+          tx.oncomplete = resolve;
+          tx.onerror = () => reject(tx.error);
+        });
+      } catch {}
+    }
+
+    async function getMediaBlobFromDb(id) {
+      try {
+        const db = await openMediaDb();
+        if (!db) return null;
+        return await new Promise((resolve) => {
+          const tx = db.transaction("blobs", "readonly");
+          const req = tx.objectStore("blobs").get(id);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => resolve(null);
+        });
+      } catch {
+        return null;
+      }
+    }
+
+    async function deleteMediaBlobFromDb(id) {
+      try {
+        const db = await openMediaDb();
+        if (!db) return;
+        await new Promise((resolve) => {
+          const tx = db.transaction("blobs", "readwrite");
+          tx.objectStore("blobs").delete(id);
+          tx.oncomplete = resolve;
+          tx.onerror = resolve;
+        });
+      } catch {}
+    }
+
+    // ===== TRÌNH PHÁT NHẠC NỀN =====
+    const bgmAudio = new Audio();
+    bgmAudio.loop = true;
+    bgmAudio.volume = 0.35;
+
+    let bgmIndex = 0;
+    let bgmPlaying = false;
+    let synthTimer = null;
+    let synthCtx = null;
+
+    const bgmTrackName = document.getElementById("bgmTrackName");
+    const bgmToggleBtn = document.getElementById("bgmToggleBtn");
+    const bgmNextBtn = document.getElementById("bgmNextBtn");
+    const bgmFileInput = document.getElementById("bgmFileInput");
+
+    function stopSynthFallback() {
+      if (synthTimer) {
+        clearInterval(synthTimer);
+        synthTimer = null;
+      }
+    }
+
+    function startSynthFallback() {
+      stopSynthFallback();
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return;
+      if (!synthCtx) synthCtx = new AudioContextClass();
+      if (synthCtx.state === "suspended") synthCtx.resume();
+
+      const track = BGM_PLAYLIST[bgmIndex] || {};
+      const isParty = track.mood === "party";
+      const notes = isParty
+        ? [523.25, 659.25, 783.99, 659.25, 587.33, 783.99, 880.0, 783.99]
+        : [261.63, 329.63, 392.0, 493.88, 440.0, 392.0, 329.63, 293.66];
+      let step = 0;
+
+      const playStep = () => {
+        if (!bgmPlaying || !synthCtx) return;
+        const freq = notes[step % notes.length];
+        step++;
+        const now = synthCtx.currentTime;
+        const osc = synthCtx.createOscillator();
+        const gain = synthCtx.createGain();
+        osc.type = isParty ? "triangle" : "sine";
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(isParty ? 0.04 : 0.032, now + 0.06);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + (isParty ? 0.45 : 0.95));
+        osc.connect(gain);
+        gain.connect(synthCtx.destination);
+        osc.start(now);
+        osc.stop(now + (isParty ? 0.48 : 1.0));
+      };
+
+      playStep();
+      synthTimer = setInterval(playStep, isParty ? 460 : 880);
+    }
+
+    function updateBgmUi() {
+      const track = BGM_PLAYLIST[bgmIndex] || { title: "Nhạc nền ABC05" };
+      bgmTrackName.textContent = track.title;
+      bgmToggleBtn.textContent = bgmPlaying ? "⏸ Tạm dừng" : "▶ Phát";
+      bgmToggleBtn.classList.toggle("playing", bgmPlaying);
+    }
+
+    async function playBgm() {
+      const track = BGM_PLAYLIST[bgmIndex];
+      bgmPlaying = true;
+      updateBgmUi();
+
+      if (track && track.url) {
+        stopSynthFallback();
+        if (bgmAudio.src !== track.url) {
+          bgmAudio.src = track.url;
+        }
+        try {
+          await bgmAudio.play();
+          return;
+        } catch {
+          // Nếu chưa có file vật lý trên máy/GitHub thì dùng nhạc nền nhẹ dự phòng
+        }
+      } else {
+        bgmAudio.pause();
+      }
+      startSynthFallback();
+    }
+
+    function pauseBgm() {
+      bgmPlaying = false;
+      bgmAudio.pause();
+      stopSynthFallback();
+      updateBgmUi();
+    }
+
+    bgmToggleBtn.addEventListener("click", () => {
+      if (bgmPlaying) pauseBgm();
+      else playBgm();
+    });
+
+    bgmNextBtn.addEventListener("click", () => {
+      bgmIndex = (bgmIndex + 1) % BGM_PLAYLIST.length;
+      if (bgmPlaying) playBgm();
+      else updateBgmUi();
+    });
+
+    bgmFileInput.addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const objectUrl = URL.createObjectURL(file);
+      const cleanName = file.name.replace(/\.[^/.]+$/, "");
+      BGM_PLAYLIST.unshift({
+        title: `🎧 ${cleanName}`,
+        url: objectUrl,
+        mood: "custom"
+      });
+      bgmIndex = 0;
+      playBgm();
+    });
+
+    updateBgmUi();
+
+    const loginScreen = document.getElementById("loginScreen");
+    const quizScreen = document.getElementById("quizScreen");
+    const renameScreen = document.getElementById("renameScreen");
+    const appShell = document.getElementById("appShell");
+
+    const loginForm = document.getElementById("loginForm");
+    const loginNameInput = document.getElementById("loginName");
+    const loginPassInput = document.getElementById("loginPass");
+    const loginError = document.getElementById("loginError");
+    const studentList = document.getElementById("studentList");
+
+    const quizForm = document.getElementById("quizForm");
+    const quizAnswerInput = document.getElementById("quizAnswer");
+    const quizTimerEl = document.getElementById("quizTimer");
+
+    const renameForm = document.getElementById("renameForm");
+    const displayNameInput = document.getElementById("displayNameInput");
+
+    const currentUserLabel = document.getElementById("currentUserLabel");
+    const syncStatusText = document.getElementById("syncStatusText");
+    const syncDot = document.getElementById("syncDot");
+    const logoutBtn = document.getElementById("logoutBtn");
+    const toggleComposerBtn = document.getElementById("toggleComposerBtn");
+    const composerCard = document.getElementById("composerCard");
+
+    const yearTabs = document.getElementById("yearTabs");
+    const allYearsBtn = document.getElementById("allYearsBtn");
+    const monthGrid = document.getElementById("monthGrid");
+    const pollFilterRow = document.getElementById("pollFilterRow");
+
+    const memoryForm = document.getElementById("memoryForm");
+    const postAuthorInput = document.getElementById("postAuthor");
+    const postYearSelect = document.getElementById("postYear");
+    const postMonthSelect = document.getElementById("postMonth");
+    const modePills = Array.from(document.querySelectorAll(".tab-pill"));
+    const fileInputWrap = document.getElementById("fileInputWrap");
+    const linkInputWrap = document.getElementById("linkInputWrap");
+    const mediaFileInput = document.getElementById("mediaFileInput");
+    const fileDropLabel = document.getElementById("fileDropLabel");
+    const mediaUrlInput = document.getElementById("mediaUrlInput");
+    const previewBox = document.getElementById("previewBox");
+    const postCaptionInput = document.getElementById("postCaption");
+
+    const galleryHeading = document.getElementById("galleryHeading");
+    const galleryCount = document.getElementById("galleryCount");
+    const galleryGrid = document.getElementById("galleryGrid");
+
+    const lightboxModal = document.getElementById("lightboxModal");
+    const modalMedia = document.getElementById("modalMedia");
+    const modalCaption = document.getElementById("modalCaption");
+    const modalMeta = document.getElementById("modalMeta");
+    const closeModalBtn = document.getElementById("closeModalBtn");
+    const toastEl = document.getElementById("toast");
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.remove("hidden");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => toastEl.classList.add("hidden"), 2500);
+    }
+
+    function normalizeVietnamese(str) {
+      return str
+        .trim()
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/đ/g, "d")
+        .replace(/\s+/g, " ");
+    }
+
+    function normalizeDob(raw) {
+      return raw.replace(/[^0-9]/g, "");
+    }
+
+    CLASS_MEMBERS.forEach((m) => {
+      const opt = document.createElement("option");
+      opt.value = m.name;
+      studentList.appendChild(opt);
+    });
+
+    for (let m = 1; m <= 12; m++) {
+      const opt = document.createElement("option");
+      opt.value = String(m);
+      opt.textContent = `Tháng ${m}`;
+      postMonthSelect.appendChild(opt);
+    }
+
+    function ensureMemoryShape(item) {
+      const votes = {};
+      POLL_CATEGORIES.forEach((c) => {
+        const raw = item && item.votes && item.votes[c.key];
+        votes[c.key] = Array.isArray(raw) ? raw : [];
+      });
+      return {
+        ...item,
+        votes,
+        comments: Array.isArray(item.comments) ? item.comments : []
+      };
+    }
+
+    // ===== ĐĂNG NHẬP + CÂU HỎI 10S + ĐẶT TÊN =====
+    function clearQuizTimer() {
+      if (quizCountdownId) {
+        clearInterval(quizCountdownId);
+        quizCountdownId = null;
+      }
+    }
+
+    function kickOutToLogin(reasonText) {
+      clearQuizTimer();
+      pendingAccount = null;
+      activeDisplayName = "";
+      localStorage.removeItem(SESSION_USER_KEY);
+      quizScreen.classList.add("hidden");
+      renameScreen.classList.add("hidden");
+      appShell.classList.add("hidden");
+      loginScreen.classList.remove("hidden");
+      loginPassInput.value = "";
+      loginError.textContent = reasonText || "Bạn đã bị out ra!";
+    }
+
+    function startQuizForAccount(account) {
+      pendingAccount = account;
+      loginScreen.classList.add("hidden");
+      renameScreen.classList.add("hidden");
+      appShell.classList.add("hidden");
+      quizScreen.classList.remove("hidden");
+      quizAnswerInput.value = "";
+
+      let remaining = QUIZ_SECONDS;
+      quizTimerEl.textContent = `${remaining}s`;
+      quizTimerEl.classList.remove("urgent");
+      quizAnswerInput.focus();
+
+      clearQuizTimer();
+      quizCountdownId = setInterval(() => {
+        remaining -= 1;
+        quizTimerEl.textContent = `${Math.max(0, remaining)}s`;
+        if (remaining <= 3) {
+          quizTimerEl.classList.add("urgent");
+        }
+        if (remaining <= 0) {
+          kickOutToLogin("Hết 10 giây trả lời câu hỏi GVCN — bạn đã bị out ra!");
+        }
+      }, 1000);
+    }
+
+    loginForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const inputName = normalizeVietnamese(loginNameInput.value);
+      const inputDob = normalizeDob(loginPassInput.value);
+
+      const matched = CLASS_MEMBERS.find(
+        (member) => normalizeVietnamese(member.name) === inputName && member.dob === inputDob
+      );
+
+      if (!matched) {
+        loginError.textContent = "Sai họ tên hoặc ngày tháng năm sinh (ddmmyyyy). Vui lòng thử lại!";
+        return;
+      }
+
+      loginError.textContent = "";
+      startQuizForAccount(matched);
+    });
+
+    quizForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (!pendingAccount) return;
+
+      const ans = quizAnswerInput.value.trim();
+      if (ans !== GVCN_ANSWER) {
+        kickOutToLogin("Trả lời sai tên GVCN lớp 12 — bạn đã bị out ra!");
+        return;
+      }
+
+      clearQuizTimer();
+      quizScreen.classList.add("hidden");
+      renameScreen.classList.remove("hidden");
+      displayNameInput.value = pendingAccount.name;
+      displayNameInput.focus();
+      displayNameInput.select();
+    });
+
+    renameForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (!pendingAccount) return;
+
+      const chosenName = displayNameInput.value.trim() || pendingAccount.name;
+      activeDisplayName = chosenName;
+
+      const sessionObj = {
+        name: pendingAccount.name,
+        dob: pendingAccount.dob,
+        displayName: chosenName
+      };
+      localStorage.setItem(SESSION_USER_KEY, JSON.stringify(sessionObj));
+
+      renameScreen.classList.add("hidden");
+      enterApp();
+      playBgm();
+    });
+
+    logoutBtn.addEventListener("click", () => {
+      pauseBgm();
+      kickOutToLogin("");
+      loginError.textContent = "";
+    });
+
+    toggleComposerBtn.addEventListener("click", () => {
+      composerCard.classList.toggle("hidden");
+    });
+
+    // ===== LƯU TRỮ & ĐỒNG BỘ FIREBASE =====
+    function getCleanDbUrl() {
+      return FIREBASE_DB_URL.trim().replace(/\/+$/, "");
+    }
+
+    function getLocalMemories() {
+      try {
+        const raw = localStorage.getItem(LOCAL_MEMORIES_KEY);
+        const arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr) ? arr.map(ensureMemoryShape) : [];
       } catch {
         return [];
       }
     }
 
-    function setLocalScores(list) {
+    function saveLocalMemories(list) {
+      // Không nhét base64/blob URL tạm vào localStorage để tránh vượt hạn mức hoặc link chết
+      const sanitized = list.map((item) => {
+        if (item.media && item.media.storage === "idb") {
+          return {
+            ...item,
+            media: {
+              kind: item.media.kind,
+              storage: "idb",
+              fileName: item.media.fileName || ""
+            }
+          };
+        }
+        return item;
+      });
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(normalizeTop10(list)));
+        localStorage.setItem(LOCAL_MEMORIES_KEY, JSON.stringify(sanitized));
       } catch {}
     }
 
-    function getScores() {
-      if (hasSharedBoard() && Array.isArray(sharedScoresCache)) {
-        return sharedScoresCache;
+    async function hydrateMediaUrls(list) {
+      for (const item of list) {
+        if (item.media && item.media.storage === "idb" && !mediaBlobMap[item.id]) {
+          const blob = await getMediaBlobFromDb(item.id);
+          if (blob) {
+            mediaBlobMap[item.id] = URL.createObjectURL(blob);
+          }
+        }
       }
-      return getLocalScores();
     }
 
-    async function fetchSharedScores() {
-      const candidates = getDbCandidates();
-      if (candidates.length === 0) {
-        rankStatus.textContent = "BXH thiết bị này";
-        return getLocalScores();
+    function resolveMediaSrc(item) {
+      if (item.media && item.media.storage === "idb") {
+        return mediaBlobMap[item.id] || "";
       }
-      rankStatus.textContent = "Đang tải BXH mọi thiết bị...";
-      for (const baseUrl of candidates) {
-        try {
-          const res = await fetch(`${baseUrl}/alcc1_top10.json`, { cache: "no-store" });
-          if (!res.ok) continue;
-          const data = await res.json();
-          resolvedDbUrl = baseUrl;
-          const remoteList = normalizeTop10(Array.isArray(data) ? data : []);
-          sharedScoresCache = remoteList;
-          setLocalScores(remoteList);
-          rankStatus.textContent = "BXH chung mọi thiết bị";
-          return remoteList;
-        } catch {}
-      }
-      rankStatus.textContent = "BXH tạm (kiểm tra Rules/mạng)";
-      return getLocalScores();
+      return (item.media && item.media.srcUrl) || "";
     }
 
-    async function pushSharedScores(top10) {
-      const candidates = getDbCandidates();
-      if (candidates.length === 0) return false;
-      for (const baseUrl of candidates) {
-        try {
-          const res = await fetch(`${baseUrl}/alcc1_top10.json`, {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(top10)
-          });
-          if (!res.ok) continue;
-          resolvedDbUrl = baseUrl;
-          sharedScoresCache = top10;
-          rankStatus.textContent = "BXH chung mọi thiết bị";
-          return true;
-        } catch {}
-      }
-      rankStatus.textContent = "BXH tạm (chưa lưu lên BXH chung)";
-      return false;
-    }
-
-    async function submitScoreShared(name, score) {
-      const latestBase = hasSharedBoard() ? await fetchSharedScores() : getLocalScores();
-      const entry = { name, score, date: Date.now() };
-      const top10 = normalizeTop10([...latestBase, entry]);
-      setLocalScores(top10);
-      if (hasSharedBoard()) {
-        await pushSharedScores(top10);
-      }
-      const idx = top10.findIndex((item) => item.date === entry.date && item.name === name && item.score === score);
-      return { top10, rank: idx >= 0 ? idx + 1 : null };
-    }
-
-    function renderLeaderboard(highlightName = null, highlightScore = null) {
-      const scores = getScores();
-      rankList.innerHTML = "";
-
-      if (scores.length === 0) {
-        const li = document.createElement("li");
-        li.className = "empty-rank";
-        li.textContent = "Chưa có ai ghi tên. Mở bát đi!";
-        rankList.appendChild(li);
+    async function loadMemories() {
+      const baseUrl = getCleanDbUrl();
+      if (!baseUrl) {
+        memories = getLocalMemories();
+        await hydrateMediaUrls(memories);
+        syncDot.classList.remove("online");
+        syncStatusText.textContent = "Chế độ lưu trên thiết bị này (thêm FIREBASE_DB_URL để đồng bộ chung)";
+        renderFilters();
+        renderGallery();
         return;
       }
 
-      let highlightedOnce = false;
-      scores.forEach((entry, index) => {
-        const li = document.createElement("li");
-        li.className = "rank-item";
+      syncStatusText.textContent = "Đang đồng bộ Memories ABC05...";
+      try {
+        const res = await fetch(`${baseUrl}/memories_abc05.json`, { cache: "no-store" });
+        if (!res.ok) throw new Error("Fetch failed");
+        const data = await res.json();
+        const remoteList = data ? Object.values(data).map(ensureMemoryShape) : [];
+        const localList = getLocalMemories();
 
-        const isHighlighted =
-          !highlightedOnce &&
-          highlightName !== null &&
-          highlightScore !== null &&
-          entry.name === highlightName &&
-          entry.score === highlightScore;
+        // Gộp mục lưu cục bộ (như video IDB) nếu chưa có trên remote
+        const remoteIds = new Set(remoteList.map((x) => x.id));
+        const localOnly = localList.filter((x) => !remoteIds.has(x.id));
 
-        if (isHighlighted) {
-          highlightedOnce = true;
-          li.style.outline = "2px solid #38bdf8";
+        memories = [...remoteList, ...localOnly].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        await hydrateMediaUrls(memories);
+        saveLocalMemories(memories);
+        syncDot.classList.add("online");
+        syncStatusText.textContent = "Đã kết nối kho Memories chung ABC05";
+      } catch {
+        memories = getLocalMemories();
+        await hydrateMediaUrls(memories);
+        syncDot.classList.remove("online");
+        syncStatusText.textContent = "Mất kết nối mạng — đang hiển thị bản lưu tạm";
+      }
+      renderFilters();
+      renderGallery();
+    }
+
+    async function syncSingleMemory(item) {
+      saveLocalMemories(memories);
+      const baseUrl = getCleanDbUrl();
+      if (!baseUrl) return;
+      if (item.media && item.media.storage === "idb") return;
+      try {
+        await fetch(`${baseUrl}/memories_abc05/${encodeURIComponent(item.id)}.json`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(item)
+        });
+      } catch {}
+    }
+
+    async function createMemoryItem(item) {
+      memories.unshift(item);
+      saveLocalMemories(memories);
+      renderFilters();
+      renderGallery();
+
+      const baseUrl = getCleanDbUrl();
+      if (baseUrl && !(item.media && item.media.storage === "idb")) {
+        try {
+          await fetch(`${baseUrl}/memories_abc05/${encodeURIComponent(item.id)}.json`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(item)
+          });
+          showToast("🎉 Đã đăng lên kho Memories chung!");
+        } catch {
+          showToast("⚠️ Đã lưu tạm trên máy (lỗi đồng bộ mạng)");
         }
-
-        const medal = index === 0 ? "🥇" : index === 1 ? "🥈" : index === 2 ? "🥉" : `#${index + 1}`;
-        const nameSpan = document.createElement("span");
-        nameSpan.textContent = `${medal} ${entry.name}`;
-
-        const scoreSpan = document.createElement("span");
-        scoreSpan.textContent = `${entry.score}đ`;
-
-        li.appendChild(nameSpan);
-        li.appendChild(scoreSpan);
-        rankList.appendChild(li);
-      });
-    }
-
-    function getProjectedRank(score) {
-      const scores = getScores();
-      let rank = 1;
-      for (const item of scores) {
-        if (score < item.score) rank++;
-        else break;
-      }
-      return rank <= 10 ? rank : null;
-    }
-
-    function checkLiveRankChange() {
-      if (!isPlaying) return;
-      const currentScore = dodgedRocks * POINTS_PER_DODGE;
-      const projRank = getProjectedRank(currentScore);
-      if (projRank !== null && (currentLiveRank === null || projRank < currentLiveRank)) {
-        const enteredTop10 = currentLiveRank === null;
-        currentLiveRank = projRank;
-        showToast(
-          enteredTop10
-            ? `🏆 Bạn đã lọt Top ${projRank} Đá Thủ!`
-            : `🔥 Lên Top ${projRank} Đá Thủ kìa!`,
-          "rank-up"
-        );
-      }
-    }
-
-    const player = {
-      x: canvas.width / 2,
-      y: canvas.height - 54,
-      width: 34,
-      height: 44,
-      speed: 5.5,
-      moveLeft: false,
-      moveRight: false
-    };
-
-    let rocks = [];
-    let shields = [];
-    let spawnTimer = 0;
-
-    function resetGameState() {
-      player.x = canvas.width / 2;
-      player.moveLeft = false;
-      player.moveRight = false;
-      rocks = [];
-      shields = [];
-      spawnTimer = 0;
-      dodgedRocks = 0;
-      difficultyLevel = 1;
-      currentLiveRank = null;
-      gameFrame = 0;
-      shieldUntilTime = 0;
-      shieldDropCooldown = 0;
-      top10Banner.className = "top10-banner";
-      top10Banner.textContent = "";
-    }
-
-    function createRock(forceMove = false) {
-      const radius = 14 + Math.random() * 14;
-      const x = radius + 12 + Math.random() * (canvas.width - (radius + 12) * 2);
-      const baseSpeed = 2.6 + (difficultyLevel - 1) * 0.45 + Math.random() * 1.4;
-      const vertices = [];
-      const count = 7 + Math.floor(Math.random() * 4);
-      for (let i = 0; i < count; i++) {
-        const angle = (Math.PI * 2 * i) / count;
-        const dist = radius * (0.78 + Math.random() * 0.32);
-        vertices.push({ x: Math.cos(angle) * dist, y: Math.sin(angle) * dist });
-      }
-
-      const movingRock = forceMove || dodgedRocks > SWAY_START_ROCKS;
-      const swayAmp = movingRock ? Math.min(42, 18 + (dodgedRocks - SWAY_START_ROCKS) * 0.35) : 0;
-      const swayFreq = 0.045 + Math.random() * 0.03;
-      const swayPhase = Math.random() * Math.PI * 2;
-
-      rocks.push({
-        baseX: x,
-        x,
-        y: -radius - 10,
-        radius,
-        vy: baseSpeed,
-        rotation: Math.random() * Math.PI * 2,
-        vRot: (Math.random() - 0.5) * 0.07,
-        vertices,
-        swayAmp,
-        swayFreq,
-        swayPhase,
-        age: 0,
-        passed: false
-      });
-    }
-
-    function createShield() {
-      const radius = 15;
-      const x = radius + 20 + Math.random() * (canvas.width - (radius + 20) * 2);
-      shields.push({
-        x,
-        y: -radius - 10,
-        radius,
-        vy: 2.4 + Math.random() * 0.8,
-        bobPhase: Math.random() * Math.PI * 2
-      });
-    }
-
-    function isShieldActive() {
-      return performance.now() < shieldUntilTime;
-    }
-
-    function drawPlayer() {
-      const { x, y, width, height } = player;
-      const isMoving = player.moveLeft || player.moveRight;
-      const stride = isMoving ? Math.sin(gameFrame * 0.35) * 4 : 0;
-
-      ctx.save();
-      ctx.translate(x, y);
-
-      if (isShieldActive()) {
-        const remSec = Math.max(0, (shieldUntilTime - performance.now()) / 1000).toFixed(1);
-        ctx.save();
-        ctx.strokeStyle = "#22d3ee";
-        ctx.fillStyle = "rgba(34, 211, 238, 0.16)";
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        ctx.arc(0, 0, 32, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-
-        ctx.fillStyle = "#67e8f9";
-        ctx.font = "bold 11px system-ui, sans-serif";
-        ctx.textAlign = "center";
-        ctx.fillText(`🛡️ ${remSec}s`, 0, -37);
-        ctx.restore();
-      }
-
-      if (selectedCharacter === "girl") {
-        ctx.fillStyle = "#f472b6";
-        ctx.beginPath();
-        ctx.arc(0, -height / 2 + 10, 10.5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.beginPath();
-        ctx.moveTo(8, -height / 2 + 8);
-        ctx.quadraticCurveTo(19, -height / 2 + 16, 14, -height / 2 + 27);
-        ctx.quadraticCurveTo(7, -height / 2 + 22, 8, -height / 2 + 14);
-        ctx.fill();
-
-        ctx.fillStyle = "#fde68a";
-        ctx.beginPath();
-        ctx.arc(0, -height / 2 + 10, 7.5, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = "#f472b6";
-        ctx.beginPath();
-        ctx.arc(0, -height / 2 + 8, 7.8, Math.PI, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = "#ec4899";
-        ctx.beginPath();
-        ctx.roundRect(-8.5, -height / 2 + 18, 17, 15, 4);
-        ctx.fill();
-
-        ctx.strokeStyle = "#f9fafb";
-        ctx.lineWidth = 3;
-        ctx.lineCap = "round";
-        ctx.beginPath();
-        ctx.moveTo(-4, -height / 2 + 33);
-        ctx.lineTo(-5 - stride, height / 2);
-        ctx.moveTo(4, -height / 2 + 33);
-        ctx.lineTo(5 + stride, height / 2);
-        ctx.stroke();
-      } else if (selectedCharacter === "dog") {
-        // Đuôi chó vẫy ngang qua lại như vẫy tay chào
-        const wagSpeed = isMoving ? 0.55 : 0.32;
-        const tailWaveX = Math.sin(gameFrame * wagSpeed) * 9.5;
-        const tailBobY = Math.abs(Math.cos(gameFrame * wagSpeed)) * -3.5;
-
-        ctx.save();
-        ctx.translate(0, -height / 2 + 28);
-        ctx.strokeStyle = "#b45309";
-        ctx.lineWidth = 4.2;
-        ctx.lineCap = "round";
-        ctx.beginPath();
-        ctx.moveTo(0, 0);
-        ctx.quadraticCurveTo(tailWaveX * 0.55, 5 + tailBobY * 0.4, tailWaveX, 10 + tailBobY);
-        ctx.stroke();
-
-        // Đầu chóp đuôi giống bàn tay nhỏ vẫy
-        ctx.fillStyle = "#fef3c7";
-        ctx.beginPath();
-        ctx.arc(tailWaveX, 10 + tailBobY, 3.2, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-
-        // Thân cún tròn bầu
-        ctx.fillStyle = "#d97706";
-        ctx.beginPath();
-        ctx.roundRect(-9, -height / 2 + 18, 18, 14, 6);
-        ctx.fill();
-
-        // Yếm kem trước ngực
-        ctx.fillStyle = "#fef3c7";
-        ctx.beginPath();
-        ctx.ellipse(0, -height / 2 + 23, 5.2, 5.5, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Vòng cổ đỏ + chuông vàng
-        ctx.fillStyle = "#ef4444";
-        ctx.fillRect(-8, -height / 2 + 17.5, 16, 3);
-        ctx.fillStyle = "#facc15";
-        ctx.beginPath();
-        ctx.arc(0, -height / 2 + 20.5, 2.3, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Tai cún vểnh nhẹ
-        ctx.fillStyle = "#92400e";
-        ctx.beginPath();
-        ctx.ellipse(-9.5, -height / 2 + 8.5, 3.6, 6.8, -0.35, 0, Math.PI * 2);
-        ctx.ellipse(9.5, -height / 2 + 8.5, 3.6, 6.8, 0.35, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Đầu cún
-        ctx.fillStyle = "#f59e0b";
-        ctx.beginPath();
-        ctx.arc(0, -height / 2 + 10, 9.5, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Đốm nâu trên mắt trái
-        ctx.fillStyle = "#b45309";
-        ctx.beginPath();
-        ctx.arc(-4, -height / 2 + 8.5, 3.6, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Mắt long lanh + má hồng
-        ctx.fillStyle = "#111827";
-        ctx.beginPath();
-        ctx.arc(-3.6, -height / 2 + 9, 1.8, 0, Math.PI * 2);
-        ctx.arc(3.8, -height / 2 + 9, 1.8, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = "#ffffff";
-        ctx.beginPath();
-        ctx.arc(-4.1, -height / 2 + 8.4, 0.7, 0, Math.PI * 2);
-        ctx.arc(3.3, -height / 2 + 8.4, 0.7, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = "rgba(251, 113, 133, 0.55)";
-        ctx.beginPath();
-        ctx.arc(-6.2, -height / 2 + 12, 2.1, 0, Math.PI * 2);
-        ctx.arc(6.2, -height / 2 + 12, 2.1, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Mõm & mũi đen
-        ctx.fillStyle = "#fef3c7";
-        ctx.beginPath();
-        ctx.ellipse(0, -height / 2 + 13, 4.6, 3.1, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = "#111827";
-        ctx.beginPath();
-        ctx.ellipse(0, -height / 2 + 11.7, 2.1, 1.4, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Chân cún
-        ctx.strokeStyle = "#f59e0b";
-        ctx.lineWidth = 3.2;
-        ctx.lineCap = "round";
-        ctx.beginPath();
-        ctx.moveTo(-5, -height / 2 + 32);
-        ctx.lineTo(-5.5 - stride, height / 2);
-        ctx.moveTo(5, -height / 2 + 32);
-        ctx.lineTo(5.5 + stride, height / 2);
-        ctx.stroke();
       } else {
-        ctx.fillStyle = "#fde68a";
-        ctx.beginPath();
-        ctx.arc(0, -height / 2 + 9, 8, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = "#0284c7";
-        ctx.beginPath();
-        ctx.arc(0, -height / 2 + 7.5, 8.2, Math.PI, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = "#38bdf8";
-        ctx.beginPath();
-        ctx.roundRect(-9, -height / 2 + 18, 18, 15, 4);
-        ctx.fill();
-
-        ctx.strokeStyle = "#f9fafb";
-        ctx.lineWidth = 3;
-        ctx.lineCap = "round";
-        ctx.beginPath();
-        ctx.moveTo(-4, -height / 2 + 33);
-        ctx.lineTo(-5 - stride, height / 2);
-        ctx.moveTo(4, -height / 2 + 33);
-        ctx.lineTo(5 + stride, height / 2);
-        ctx.stroke();
+        showToast("🎉 Đã lưu kỷ niệm trên thiết bị!");
       }
-
-      ctx.restore();
     }
 
-    function drawRock(rock) {
-      ctx.save();
-      ctx.translate(rock.x, rock.y);
-      ctx.rotate(rock.rotation);
-      ctx.fillStyle = rock.swayAmp > 0 ? "#9ca3af" : "#6b7280";
-      ctx.strokeStyle = rock.swayAmp > 0 ? "#38bdf8" : "#9ca3af";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      rock.vertices.forEach((v, idx) => {
-        if (idx === 0) ctx.moveTo(v.x, v.y);
-        else ctx.lineTo(v.x, v.y);
+    async function deleteMemoryItem(id) {
+      memories = memories.filter((m) => m.id !== id);
+      if (mediaBlobMap[id]) {
+        URL.revokeObjectURL(mediaBlobMap[id]);
+        delete mediaBlobMap[id];
+      }
+      await deleteMediaBlobFromDb(id);
+      saveLocalMemories(memories);
+      renderFilters();
+      renderGallery();
+      const baseUrl = getCleanDbUrl();
+      if (baseUrl) {
+        try {
+          await fetch(`${baseUrl}/memories_abc05/${encodeURIComponent(id)}.json`, {
+            method: "DELETE"
+          });
+        } catch {}
+      }
+      showToast("🗑️ Đã xóa kỷ niệm");
+    }
+
+    // ===== XỬ LÝ FILE ẢNH / FILE VIDEO & LINK =====
+    function compressImageToBlob(file, maxWidth = 1080, quality = 0.8) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            let { width, height } = img;
+            if (width > maxWidth) {
+              height = Math.round((height * maxWidth) / width);
+              width = maxWidth;
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, width, height);
+            canvas.toBlob(
+              (blob) => (blob ? resolve(blob) : reject(new Error("Canvas toBlob failed"))),
+              "image/jpeg",
+              quality
+            );
+          };
+          img.onerror = reject;
+          img.src = ev.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
       });
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      ctx.restore();
     }
 
-    function drawShieldItem(item) {
-      ctx.save();
-      ctx.translate(item.x, item.y);
-      const pulse = 1 + Math.sin(gameFrame * 0.15 + item.bobPhase) * 0.08;
-      ctx.scale(pulse, pulse);
-
-      ctx.fillStyle = "rgba(34, 211, 238, 0.2)";
-      ctx.strokeStyle = "#22d3ee";
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.moveTo(0, -14);
-      ctx.lineTo(13, -8);
-      ctx.lineTo(10, 7);
-      ctx.lineTo(0, 15);
-      ctx.lineTo(-10, 7);
-      ctx.lineTo(-13, -8);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = "#cffafe";
-      ctx.font = "bold 12px system-ui, sans-serif";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText("🛡️", 0, 1);
-      ctx.restore();
-    }
-
-    function checkCircleRectCollision(cx, cy, cr, rx, ry, rw, rh) {
-      const closestX = Math.max(rx, Math.min(cx, rx + rw));
-      const closestY = Math.max(ry, Math.min(cy, ry + rh));
-      const dx = cx - closestX;
-      const dy = cy - closestY;
-      return dx * dx + dy * dy < cr * cr;
-    }
-
-    function drawHud() {
-      const score = dodgedRocks * POINTS_PER_DODGE;
-      ctx.save();
-      ctx.fillStyle = "rgba(17, 24, 39, 0.72)";
-      ctx.fillRect(10, 10, canvas.width - 20, 40);
-
-      ctx.fillStyle = "#f9fafb";
-      ctx.font = "bold 15px system-ui, sans-serif";
-      ctx.textAlign = "left";
-      ctx.fillText(`Điểm: ${score}`, 20, 35);
-
-      ctx.fillStyle = "#38bdf8";
-      ctx.textAlign = "center";
-      ctx.fillText(`Đá né: ${dodgedRocks} | Lv.${difficultyLevel}`, canvas.width / 2, 35);
-
-      ctx.fillStyle = "#fbbf24";
-      ctx.textAlign = "right";
-      ctx.fillText(currentPlayer || "Đá thủ", canvas.width - 20, 35);
-      ctx.restore();
-    }
-
-    function drawDarknessOverlay() {
-      if (dodgedRocks <= DARK_START_ROCKS) return;
-      const intensity = Math.min(0.62, 0.25 + (dodgedRocks - DARK_START_ROCKS) * 0.005);
-      const grad = ctx.createRadialGradient(
-        player.x,
-        player.y,
-        35,
-        player.x,
-        player.y,
-        210
+    function parseMediaUrl(rawUrl) {
+      const url = rawUrl.trim();
+      const ytMatch = url.match(
+        /(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/
       );
-      grad.addColorStop(0, "rgba(17, 24, 39, 0)");
-      grad.addColorStop(1, `rgba(10, 15, 28, ${intensity.toFixed(2)})`);
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      if (ytMatch) {
+        return {
+          kind: "youtube",
+          embedUrl: `https://www.youtube.com/embed/${ytMatch[1]}`,
+          thumbUrl: `https://img.youtube.com/vi/${ytMatch[1]}/hqdefault.jpg`
+        };
+      }
+      const driveMatch = url.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/);
+      if (driveMatch) {
+        return {
+          kind: "drive",
+          embedUrl: `https://drive.google.com/file/d/${driveMatch[1]}/preview`
+        };
+      }
+      if (/\.(mp4|webm|ogg|mov)(\?.*)?$/i.test(url)) {
+        return { kind: "video", srcUrl: url };
+      }
+      return { kind: "image", srcUrl: url };
     }
 
-    async function triggerGameOver() {
-      isPlaying = false;
-      SoundEngine.setMode("gameover");
-      SoundEngine.sfxGameOver();
+    modePills.forEach((pill) => {
+      pill.addEventListener("click", () => {
+        uploadMode = pill.dataset.mode;
+        modePills.forEach((p) => p.classList.toggle("active", p === pill));
+        fileInputWrap.classList.toggle("hidden", uploadMode !== "file");
+        linkInputWrap.classList.toggle("hidden", uploadMode !== "link");
+        pendingMediaFile = null;
+        if (pendingMediaPreviewUrl) {
+          URL.revokeObjectURL(pendingMediaPreviewUrl);
+          pendingMediaPreviewUrl = "";
+        }
+        previewBox.classList.add("hidden");
+        previewBox.innerHTML = "";
+      });
+    });
 
-      const finalScore = dodgedRocks * POINTS_PER_DODGE;
-      roastQuote.textContent = getRoastByScore(finalScore);
-      finalScoreText.textContent = `${currentPlayer} đạt ${finalScore} điểm (né được ${dodgedRocks} đá)`;
-      top10Banner.className = "top10-banner";
-      top10Banner.textContent = "";
-      gameOverScreen.classList.remove("hidden");
+    mediaFileInput.addEventListener("change", async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
 
-      const { rank } = await submitScoreShared(currentPlayer, finalScore);
-      renderLeaderboard(currentPlayer, finalScore);
-      if (rank !== null) {
-        top10Banner.textContent = `🏆 Chúc mừng! Bạn đã lọt Top #${rank} Đá Thủ!`;
-        top10Banner.className = "top10-banner show";
+      if (pendingMediaPreviewUrl) {
+        URL.revokeObjectURL(pendingMediaPreviewUrl);
+        pendingMediaPreviewUrl = "";
       }
+
+      if (file.type.startsWith("video/")) {
+        const sizeMb = (file.size / (1024 * 1024)).toFixed(1);
+        pendingMediaFile = { kind: "video", blob: file, fileName: file.name };
+        pendingMediaPreviewUrl = URL.createObjectURL(file);
+        fileDropLabel.textContent = `✅ Đã chọn video: ${file.name} (${sizeMb} MB)`;
+        previewBox.innerHTML = `<video src="${pendingMediaPreviewUrl}" controls playsinline></video>`;
+        previewBox.classList.remove("hidden");
+      } else {
+        fileDropLabel.textContent = `⏳ Đang xử lý ảnh: ${file.name}...`;
+        try {
+          const blob = await compressImageToBlob(file);
+          pendingMediaFile = { kind: "image", blob, fileName: file.name };
+          pendingMediaPreviewUrl = URL.createObjectURL(blob);
+          fileDropLabel.textContent = `✅ Đã chọn ảnh: ${file.name}`;
+          previewBox.innerHTML = `<img src="${pendingMediaPreviewUrl}" alt="Xem trước" />`;
+          previewBox.classList.remove("hidden");
+        } catch {
+          fileDropLabel.textContent = "❌ Không đọc được file ảnh này";
+        }
+      }
+    });
+
+    mediaUrlInput.addEventListener("input", () => {
+      const val = mediaUrlInput.value.trim();
+      if (!val) {
+        previewBox.classList.add("hidden");
+        previewBox.innerHTML = "";
+        return;
+      }
+      const parsed = parseMediaUrl(val);
+      if (parsed.kind === "image") {
+        previewBox.innerHTML = `<img src="${parsed.srcUrl}" alt="Xem trước" onerror="this.parentElement.classList.add('hidden')" />`;
+        previewBox.classList.remove("hidden");
+      } else if (parsed.kind === "youtube") {
+        previewBox.innerHTML = `<img src="${parsed.thumbUrl}" alt="YouTube preview" />`;
+        previewBox.classList.remove("hidden");
+      } else if (parsed.kind === "video") {
+        previewBox.innerHTML = `<video src="${parsed.srcUrl}" controls></video>`;
+        previewBox.classList.remove("hidden");
+      } else {
+        previewBox.classList.add("hidden");
+      }
+    });
+
+    memoryForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!activeDisplayName) return;
+
+      const year = Number(postYearSelect.value);
+      const month = Number(postMonthSelect.value);
+      const caption = postCaptionInput.value.trim();
+      if (!caption) return;
+
+      const id = "mem_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+      let mediaPayload = null;
+
+      if (uploadMode === "file") {
+        if (!pendingMediaFile) {
+          showToast("⚠️ Bạn chưa chọn file ảnh hoặc video từ máy!");
+          return;
+        }
+        await saveMediaBlobToDb(id, pendingMediaFile.blob);
+        const objUrl = URL.createObjectURL(pendingMediaFile.blob);
+        mediaBlobMap[id] = objUrl;
+        mediaPayload = {
+          kind: pendingMediaFile.kind,
+          storage: "idb",
+          fileName: pendingMediaFile.fileName
+        };
+      } else {
+        const rawUrl = mediaUrlInput.value.trim();
+        if (!rawUrl) {
+          showToast("⚠️ Bạn chưa dán link ảnh hoặc video!");
+          return;
+        }
+        mediaPayload = parseMediaUrl(rawUrl);
+      }
+
+      const newItem = ensureMemoryShape({
+        id,
+        author: activeDisplayName,
+        year,
+        month,
+        caption,
+        media: mediaPayload,
+        votes: {},
+        comments: [],
+        createdAt: Date.now()
+      });
+
+      await createMemoryItem(newItem);
+
+      postCaptionInput.value = "";
+      mediaUrlInput.value = "";
+      mediaFileInput.value = "";
+      pendingMediaFile = null;
+      pendingMediaPreviewUrl = "";
+      fileDropLabel.textContent = "Bấm để chọn ảnh hoặc file video từ máy (lưu trên máy qua IndexedDB; để chia sẻ video cho cả lớp trên GitHub nên dùng link YouTube/Drive)";
+      previewBox.classList.add("hidden");
+      previewBox.innerHTML = "";
+
+      selectedYear = year;
+      selectedMonth = month;
+      renderFilters();
+      renderGallery();
+    });
+
+    // ===== BỘ LỌC NĂM, THÁNG & HẠNG MỤC BÌNH CHỌN =====
+    function renderFilters() {
+      yearTabs.innerHTML = "";
+      allYearsBtn.classList.toggle("active", selectedYear === "all");
+
+      YEARS.forEach(({ year, label }) => {
+        const count = memories.filter((m) => m.year === year).length;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "year-btn" + (selectedYear === year ? " active" : "");
+        btn.innerHTML = `${label} <span class="grade">(${count})</span>`;
+        btn.addEventListener("click", () => {
+          selectedYear = year;
+          renderFilters();
+          renderGallery();
+        });
+        yearTabs.appendChild(btn);
+      });
+
+      monthGrid.innerHTML = "";
+      const allMonthsBtn = document.createElement("button");
+      allMonthsBtn.type = "button";
+      allMonthsBtn.className = "month-btn" + (selectedMonth === "all" ? " active" : "");
+      allMonthsBtn.textContent = "Tất cả tháng";
+      allMonthsBtn.addEventListener("click", () => {
+        selectedMonth = "all";
+        renderFilters();
+        renderGallery();
+      });
+      monthGrid.appendChild(allMonthsBtn);
+
+      for (let m = 1; m <= 12; m++) {
+        const count = memories.filter(
+          (item) => (selectedYear === "all" || item.year === selectedYear) && item.month === m
+        ).length;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "month-btn" + (selectedMonth === m ? " active" : "");
+        btn.innerHTML = `Tháng ${m}${count > 0 ? `<span class="month-count">(${count})</span>` : ""}`;
+        btn.addEventListener("click", () => {
+          selectedMonth = m;
+          renderFilters();
+          renderGallery();
+        });
+        monthGrid.appendChild(btn);
+      }
+
+      pollFilterRow.innerHTML = `<span>Xếp hạng bình chọn:</span>`;
+      const allPollBtn = document.createElement("button");
+      allPollBtn.type = "button";
+      allPollBtn.className = "poll-filter-btn" + (selectedPollSort === "all" ? " active" : "");
+      allPollBtn.textContent = "Mới nhất";
+      allPollBtn.addEventListener("click", () => {
+        selectedPollSort = "all";
+        renderFilters();
+        renderGallery();
+      });
+      pollFilterRow.appendChild(allPollBtn);
+
+      POLL_CATEGORIES.forEach((cat) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "poll-filter-btn" + (selectedPollSort === cat.key ? " active" : "");
+        btn.textContent = `${cat.icon} ${cat.label}`;
+        btn.addEventListener("click", () => {
+          selectedPollSort = cat.key;
+          renderFilters();
+          renderGallery();
+        });
+        pollFilterRow.appendChild(btn);
+      });
     }
 
-    function update() {
-      if (!isPlaying) return;
-      gameFrame++;
+    allYearsBtn.addEventListener("click", () => {
+      selectedYear = "all";
+      selectedMonth = "all";
+      selectedPollSort = "all";
+      renderFilters();
+      renderGallery();
+    });
 
-      if (player.moveLeft) player.x -= player.speed;
-      if (player.moveRight) player.x += player.speed;
-      const halfW = player.width / 2 + 4;
-      player.x = Math.max(halfW, Math.min(canvas.width - halfW, player.x));
+    // ===== HIỂN THỊ GALLERY + BÌNH CHỌN + BÌNH LUẬN =====
+    function renderGallery() {
+      const filtered = memories.filter((item) => {
+        const matchYear = selectedYear === "all" || item.year === selectedYear;
+        const matchMonth = selectedMonth === "all" || item.month === selectedMonth;
+        return matchYear && matchMonth;
+      });
 
-      const isOver100 = dodgedRocks > DARK_START_ROCKS;
-      spawnTimer--;
-      if (spawnTimer <= 0) {
-        createRock();
-        if (isOver100 && Math.random() < 0.55) {
-          createRock();
-        }
-        const baseMinInterval = Math.max(12, 34 - difficultyLevel * 2);
-        const minInterval = isOver100 ? Math.max(8, Math.floor(baseMinInterval * 0.65)) : baseMinInterval;
-        const spread = isOver100 ? 7 : 12;
-        spawnTimer = minInterval + Math.floor(Math.random() * spread);
+      if (selectedPollSort !== "all") {
+        filtered.sort((a, b) => {
+          const countA = (a.votes && a.votes[selectedPollSort] && a.votes[selectedPollSort].length) || 0;
+          const countB = (b.votes && b.votes[selectedPollSort] && b.votes[selectedPollSort].length) || 0;
+          return countB - countA || (b.createdAt || 0) - (a.createdAt || 0);
+        });
       }
 
-      if (shieldDropCooldown > 0) {
-        shieldDropCooldown--;
-      } else if (shields.length === 0 && Math.random() < 0.0035) {
-        createShield();
-        shieldDropCooldown = 420;
+      const yearTitle = selectedYear === "all" ? "2023 – 2026" : `Năm ${selectedYear}`;
+      const monthTitle = selectedMonth === "all" ? "" : ` • Tháng ${selectedMonth}`;
+      const catObj = POLL_CATEGORIES.find((c) => c.key === selectedPollSort);
+      const pollSuffix = catObj ? ` • Top ${catObj.label}` : "";
+
+      galleryHeading.textContent = `Memories ${yearTitle}${monthTitle}${pollSuffix}`;
+      galleryCount.textContent = `${filtered.length} mục`;
+
+      galleryGrid.innerHTML = "";
+      if (filtered.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "empty-state";
+        empty.innerHTML = `
+          <div style="font-size: 36px; margin-bottom: 8px;">📭</div>
+          <div style="font-weight: 700; color: #e2e8f0; margin-bottom: 4px;">Chưa có ảnh hoặc video nào ở mốc thời gian này</div>
+          <div>Hãy là người đầu tiên đăng kỷ niệm cho ABC05 nhé!</div>
+        `;
+        galleryGrid.appendChild(empty);
+        return;
       }
 
-      const pLeft = player.x - player.width / 2 + 4;
-      const pTop = player.y - player.height / 2 + 4;
-      const pW = player.width - 8;
-      const pH = player.height - 8;
+      filtered.forEach((rawItem) => {
+        const item = ensureMemoryShape(rawItem);
+        const card = document.createElement("article");
+        card.className = "memory-card";
 
-      for (let i = shields.length - 1; i >= 0; i--) {
-        const s = shields[i];
-        s.y += s.vy;
-        s.x += Math.sin(gameFrame * 0.08 + s.bobPhase) * 0.8;
+        const thumb = document.createElement("div");
+        thumb.className = "media-thumb";
 
-        if (checkCircleRectCollision(s.x, s.y, s.radius * 0.85, pLeft, pTop, pW, pH)) {
-          shieldUntilTime = performance.now() + SHIELD_DURATION_MS;
-          shields.splice(i, 1);
-          SoundEngine.sfxShield();
-          showToast("🛡️ Có khiên! Bảo vệ 3s!", "shield");
-          continue;
+        const resolvedSrc = resolveMediaSrc(item);
+        const isVideo = item.media && item.media.kind !== "image";
+
+        if (item.media.kind === "image" && resolvedSrc) {
+          const img = document.createElement("img");
+          img.src = resolvedSrc;
+          img.alt = item.caption;
+          img.loading = "lazy";
+          thumb.appendChild(img);
+        } else if (item.media.kind === "youtube" && item.media.thumbUrl) {
+          const img = document.createElement("img");
+          img.src = item.media.thumbUrl;
+          img.alt = item.caption;
+          img.loading = "lazy";
+          thumb.appendChild(img);
+        } else if (item.media.kind === "video" && resolvedSrc) {
+          const vid = document.createElement("video");
+          vid.src = resolvedSrc;
+          vid.muted = true;
+          vid.playsInline = true;
+          vid.preload = "metadata";
+          thumb.appendChild(vid);
+        } else {
+          thumb.innerHTML = `
+            <div class="video-placeholder">
+              <span class="play-icon">🎬</span>
+              <span style="font-size: 13px; font-weight: 600;">Bấm để mở xem</span>
+            </div>
+          `;
         }
-        if (s.y - s.radius > canvas.height + 20) {
-          shields.splice(i, 1);
-        }
-      }
 
-      for (let i = rocks.length - 1; i >= 0; i--) {
-        const r = rocks[i];
-        r.age++;
-        r.y += r.vy;
-        r.rotation += r.vRot;
-        if (r.swayAmp > 0) {
-          r.x = r.baseX + Math.sin(r.age * r.swayFreq + r.swayPhase) * r.swayAmp;
-          r.x = Math.max(r.radius + 8, Math.min(canvas.width - r.radius - 8, r.x));
+        const timeBadge = document.createElement("span");
+        timeBadge.className = "time-badge";
+        timeBadge.textContent = `T${item.month}/${item.year}`;
+        thumb.appendChild(timeBadge);
+
+        const typeBadge = document.createElement("span");
+        typeBadge.className = "media-type-badge";
+        typeBadge.textContent = isVideo ? "▶ Video" : "📷 Ảnh";
+        thumb.appendChild(typeBadge);
+
+        thumb.addEventListener("click", () => openLightbox(item));
+
+        const body = document.createElement("div");
+        body.className = "card-body";
+
+        const cap = document.createElement("p");
+        cap.className = "card-caption";
+        cap.textContent = item.caption;
+        body.appendChild(cap);
+
+        const pollSection = document.createElement("div");
+        pollSection.className = "poll-section";
+
+        POLL_CATEGORIES.forEach((cat) => {
+          const voters = item.votes[cat.key] || [];
+          const hasVoted = activeDisplayName ? voters.includes(activeDisplayName) : false;
+
+          const pBtn = document.createElement("button");
+          pBtn.type = "button";
+          pBtn.className = "poll-btn" + (hasVoted ? " voted" : "");
+          pBtn.title = `Bình chọn ${cat.label}`;
+          pBtn.textContent = `${cat.icon} ${cat.label} (${voters.length})`;
+
+          pBtn.addEventListener("click", async () => {
+            if (!activeDisplayName) return;
+            const curList = item.votes[cat.key] || [];
+            if (curList.includes(activeDisplayName)) {
+              item.votes[cat.key] = curList.filter((n) => n !== activeDisplayName);
+            } else {
+              item.votes[cat.key] = [...curList, activeDisplayName];
+            }
+            const targetInMain = memories.find((m) => m.id === item.id);
+            if (targetInMain) {
+              targetInMain.votes = item.votes;
+              await syncSingleMemory(targetInMain);
+            }
+            renderGallery();
+          });
+
+          pollSection.appendChild(pBtn);
+        });
+        body.appendChild(pollSection);
+
+        const footer = document.createElement("div");
+        footer.className = "card-footer";
+
+        const authorSpan = document.createElement("span");
+        authorSpan.textContent = `👤 ${item.author}`;
+        footer.appendChild(authorSpan);
+
+        if (activeDisplayName && activeDisplayName === item.author) {
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "del-btn";
+          delBtn.textContent = "Xóa";
+          delBtn.addEventListener("click", () => {
+            if (confirm("Xóa bài kỷ niệm này của bạn?")) {
+              deleteMemoryItem(item.id);
+            }
+          });
+          footer.appendChild(delBtn);
+        }
+        body.appendChild(footer);
+
+        const commentsBox = document.createElement("div");
+        commentsBox.className = "comments-box";
+
+        const commentList = document.createElement("div");
+        commentList.className = "comment-list";
+
+        if (item.comments.length === 0) {
+          const noCmt = document.createElement("div");
+          noCmt.style.fontSize = "12px";
+          noCmt.style.color = "var(--muted)";
+          noCmt.textContent = "Chưa có bình luận nào.";
+          commentList.appendChild(noCmt);
+        } else {
+          item.comments.forEach((cmt) => {
+            const cDiv = document.createElement("div");
+            cDiv.className = "comment-item";
+            const nameEl = document.createElement("span");
+            nameEl.className = "comment-author";
+            nameEl.textContent = cmt.author + ":";
+            const textEl = document.createElement("span");
+            textEl.textContent = cmt.text;
+            cDiv.appendChild(nameEl);
+            cDiv.appendChild(textEl);
+            commentList.appendChild(cDiv);
+          });
         }
 
-        if (checkCircleRectCollision(r.x, r.y, r.radius * 0.82, pLeft, pTop, pW, pH)) {
-          if (isShieldActive()) {
-            rocks.splice(i, 1);
-            SoundEngine.sfxBlock();
-            showToast("⚡ Khiên chặn đá!", "shield");
-            continue;
-          } else {
-            triggerGameOver();
-            return;
+        const cForm = document.createElement("form");
+        cForm.className = "comment-form";
+
+        const cInput = document.createElement("input");
+        cInput.type = "text";
+        cInput.className = "comment-input";
+        cInput.placeholder = "Viết bình luận...";
+        cInput.maxLength = 160;
+        cInput.required = true;
+
+        const cSubmit = document.createElement("button");
+        cSubmit.type = "submit";
+        cSubmit.className = "comment-send-btn";
+        cSubmit.textContent = "Gửi";
+
+        cForm.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          if (!activeDisplayName) return;
+          const text = cInput.value.trim();
+          if (!text) return;
+
+          const newComment = {
+            id: "cmt_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
+            author: activeDisplayName,
+            text,
+            createdAt: Date.now()
+          };
+
+          item.comments.push(newComment);
+          const targetInMain = memories.find((m) => m.id === item.id);
+          if (targetInMain) {
+            targetInMain.comments = item.comments;
+            await syncSingleMemory(targetInMain);
           }
-        }
+          cInput.value = "";
+          renderGallery();
+        });
 
-        if (!r.passed && r.y - r.radius > player.y + player.height / 2) {
-          r.passed = true;
-          dodgedRocks++;
-          SoundEngine.sfxDodge();
+        cForm.appendChild(cInput);
+        cForm.appendChild(cSubmit);
 
-          if (dodgedRocks === SWAY_START_ROCKS + 1) {
-            showToast("🌊 Đá bắt đầu di chuyển ngang rồi đấy!", "danger");
-          } else if (dodgedRocks === DARK_START_ROCKS + 1) {
-            showToast("🌑 Qua 100 đá! Đá đổ về nhiều hơn!", "danger");
-          }
+        commentsBox.appendChild(commentList);
+        commentsBox.appendChild(cForm);
+        body.appendChild(commentsBox);
 
-          const newLevel = Math.floor(dodgedRocks / ROCKS_PER_LEVEL) + 1;
-          if (newLevel > difficultyLevel) {
-            difficultyLevel = newLevel;
-            SoundEngine.sfxLevelUp();
-            showToast(`⚡ Tăng cấp độ Lv.${difficultyLevel}!`, "");
-          }
-
-          checkLiveRankChange();
-        }
-
-        if (r.y - r.radius > canvas.height + 30) {
-          rocks.splice(i, 1);
-        }
-      }
+        card.appendChild(thumb);
+        card.appendChild(body);
+        galleryGrid.appendChild(card);
+      });
     }
 
-    function render() {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-      ctx.strokeStyle = "rgba(148, 163, 184, 0.06)";
-      ctx.lineWidth = 1;
-      for (let gx = 40; gx < canvas.width; gx += 40) {
-        ctx.beginPath();
-        ctx.moveTo(gx, 0);
-        ctx.lineTo(gx, canvas.height);
-        ctx.stroke();
-      }
-
-      shields.forEach(drawShieldItem);
-      rocks.forEach(drawRock);
-      drawPlayer();
-      drawDarknessOverlay();
-      drawHud();
-    }
-
-    function gameLoop() {
-      update();
-      render();
-      requestAnimationFrame(gameLoop);
-    }
-
-    function startNewRun() {
-      const rawName = playerNameInput.value.trim();
-      currentPlayer = rawName || "Đá thủ ẩn danh";
-      startScreen.classList.add("hidden");
-      gameOverScreen.classList.add("hidden");
-
-      resetGameState();
-      isPlaying = true;
-      SoundEngine.unlock();
-      SoundEngine.setMode("game");
-      renderLeaderboard();
-      if (hasSharedBoard()) {
-        fetchSharedScores().then(() => renderLeaderboard());
-      }
-    }
-
-    startBtn.addEventListener("click", startNewRun);
-    restartBtn.addEventListener("click", startNewRun);
-
-    changeNameBtn.addEventListener("click", () => {
-      isPlaying = false;
-      gameOverScreen.classList.add("hidden");
-      startScreen.classList.remove("hidden");
-      SoundEngine.setMode("lobby");
-      playerNameInput.focus();
-      if (hasSharedBoard()) {
-        fetchSharedScores().then(() => renderLeaderboard());
-      }
-    });
-
-    playerNameInput.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") startNewRun();
-    });
-
-    window.addEventListener("keydown", (e) => {
-      SoundEngine.unlock();
-      const key = e.key.toLowerCase();
-      if (key === "a" || e.key === "ArrowLeft") {
-        player.moveLeft = true;
-        if (isPlaying) e.preventDefault();
-      } else if (key === "d" || e.key === "ArrowRight") {
-        player.moveRight = true;
-        if (isPlaying) e.preventDefault();
-      } else if (key === "m" && document.activeElement !== playerNameInput) {
-        const opts = Array.from(musicSelect.options);
-        const curIdx = opts.findIndex((o) => o.value === musicSelect.value);
-        const nextOpt = opts[(curIdx + 1) % opts.length];
-        if (nextOpt) {
-          musicSelect.value = nextOpt.value;
-          const label = SoundEngine.selectByValue(nextOpt.value);
-          syncAudioUi();
-          if (label) showToast(`🎵 ${label}`, "rank-up");
+    async function openLightbox(item) {
+      modalMedia.innerHTML = "";
+      let src = resolveMediaSrc(item);
+      if (!src && item.media && item.media.storage === "idb") {
+        const blob = await getMediaBlobFromDb(item.id);
+        if (blob) {
+          src = URL.createObjectURL(blob);
+          mediaBlobMap[item.id] = src;
         }
       }
-    });
 
-    window.addEventListener("keyup", (e) => {
-      const key = e.key.toLowerCase();
-      if (key === "a" || e.key === "ArrowLeft") player.moveLeft = false;
-      if (key === "d" || e.key === "ArrowRight") player.moveRight = false;
-    });
-
-    function handlePointerMove(clientX) {
-      if (!isPlaying) return;
-      const rect = canvas.getBoundingClientRect();
-      const relX = clientX - rect.left;
-      const halfW = player.width / 2 + 4;
-      player.x = Math.max(halfW, Math.min(canvas.width - halfW, relX));
+      if (item.media.kind === "image" && src) {
+        modalMedia.innerHTML = `<img src="${src}" alt="${item.caption}" />`;
+      } else if (item.media.kind === "youtube" || item.media.kind === "drive") {
+        modalMedia.innerHTML = `<iframe src="${item.media.embedUrl}" allowfullscreen allow="autoplay; encrypted-media"></iframe>`;
+      } else if (src) {
+        modalMedia.innerHTML = `<video src="${src}" controls autoplay playsinline></video>`;
+      } else {
+        modalMedia.innerHTML = `<div style="padding:28px;color:#cbd5e1;text-align:center;">Video lưu cục bộ trên máy khác hoặc chưa tìm thấy file. Nên chia sẻ bằng link YouTube/Drive để mở trên mọi thiết bị.</div>`;
+      }
+      modalCaption.textContent = item.caption;
+      modalMeta.textContent = `Đăng bởi ${item.author} • Tháng ${item.month}/${item.year}`;
+      lightboxModal.classList.remove("hidden");
     }
 
-    canvas.addEventListener("pointerdown", (e) => {
-      SoundEngine.unlock();
-      handlePointerMove(e.clientX);
+    closeModalBtn.addEventListener("click", () => {
+      lightboxModal.classList.add("hidden");
+      modalMedia.innerHTML = "";
     });
 
-    canvas.addEventListener("pointermove", (e) => {
-      if (e.buttons > 0 || e.pointerType === "touch") {
-        handlePointerMove(e.clientX);
+    lightboxModal.addEventListener("click", (e) => {
+      if (e.target === lightboxModal) {
+        lightboxModal.classList.add("hidden");
+        modalMedia.innerHTML = "";
       }
     });
 
-    renderLeaderboard();
-    syncAudioUi();
-    fetchSharedScores().then(() => renderLeaderboard());
-    setInterval(() => {
-      if (!isPlaying && hasSharedBoard()) {
-        fetchSharedScores().then(() => renderLeaderboard());
+    function enterApp() {
+      loginScreen.classList.add("hidden");
+      quizScreen.classList.add("hidden");
+      renameScreen.classList.add("hidden");
+      appShell.classList.remove("hidden");
+      currentUserLabel.textContent = activeDisplayName;
+      postAuthorInput.value = activeDisplayName;
+      loadMemories();
+    }
+
+    try {
+      const savedSession = JSON.parse(localStorage.getItem(SESSION_USER_KEY) || "null");
+      if (
+        savedSession &&
+        CLASS_MEMBERS.some((m) => m.name === savedSession.name && m.dob === savedSession.dob) &&
+        savedSession.displayName
+      ) {
+        pendingAccount = { name: savedSession.name, dob: savedSession.dob };
+        activeDisplayName = savedSession.displayName;
+        enterApp();
       }
-    }, 15000);
-    requestAnimationFrame(gameLoop);
+    } catch {}
   </script>
 </body>
 </html>
