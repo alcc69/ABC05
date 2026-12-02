@@ -1293,6 +1293,7 @@
     const QUIZ_SECONDS = 10;
     const MAX_WRONG_ATTEMPTS = 3;
     const LOCKOUT_MS = 10 * 60 * 1000;
+    const MOD_ACCOUNT_NAME = "Vũ Hoàng Vĩnh Lộc";
 
     // Danh sách nhạc nền ABC05 — giữ nguyên tên file gốc của bạn (ví dụ ./trailop12.mp3)
     const BGM_PLAYLIST = [
@@ -1418,6 +1419,7 @@
     const CUSTOM_PASSWORDS_KEY = "abc05_custom_passwords_v1";
 
     let pendingAccount = null;
+    let activeAccountName = "";
     let activeDisplayName = "";
     let memories = [];
     let chatMessages = [];
@@ -1734,6 +1736,11 @@
         .replace(/\s+/g, " ");
     }
 
+    function isModUser() {
+      return Boolean(activeAccountName) &&
+        normalizeVietnamese(activeAccountName) === normalizeVietnamese(MOD_ACCOUNT_NAME);
+    }
+
     CLASS_MEMBERS.forEach((m) => {
       const opt = document.createElement("option");
       opt.value = m.name;
@@ -1805,6 +1812,7 @@
     function kickOutToLogin(reasonText) {
       clearQuizTimer();
       pendingAccount = null;
+      activeAccountName = "";
       activeDisplayName = "";
       localStorage.removeItem(SESSION_USER_KEY);
       quizScreen.classList.add("hidden");
@@ -1912,6 +1920,7 @@
     });
 
     function completeAccountEntry(chosenName) {
+      activeAccountName = pendingAccount ? pendingAccount.name : "";
       activeDisplayName = chosenName;
       const sessionObj = {
         name: pendingAccount.name,
@@ -2802,13 +2811,13 @@
         }
 
         const ownerName = item.realAuthor || item.author;
-        if (activeDisplayName && activeDisplayName === ownerName) {
+        if (activeDisplayName && (activeDisplayName === ownerName || isModUser())) {
           const delBtn = document.createElement("button");
           delBtn.type = "button";
           delBtn.className = "del-btn";
           delBtn.textContent = "Xóa";
           delBtn.addEventListener("click", () => {
-            if (confirm("Xóa bài này của bạn?")) {
+            if (confirm("Xóa bài này?")) {
               deleteMemoryItem(item.id);
             }
           });
@@ -2948,6 +2957,7 @@
       quizScreen.classList.add("hidden");
       renameScreen.classList.add("hidden");
       appShell.classList.remove("hidden");
+      activeAccountName = pendingAccount ? pendingAccount.name : "";
       currentUserLabel.textContent = activeDisplayName;
       postAuthorInput.value = activeDisplayName;
       loadMemories();
@@ -2965,6 +2975,7 @@
         savedSession.displayName
       ) {
         pendingAccount = { name: savedSession.name };
+        activeAccountName = savedSession.name;
         activeDisplayName = savedSession.displayName;
         enterApp();
       }
