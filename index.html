@@ -268,14 +268,23 @@
     }
 
     .brand-logo {
-      width: 38px;
-      height: 38px;
+      width: 40px;
+      height: 40px;
       border-radius: 10px;
       background: linear-gradient(135deg, var(--primary), var(--accent));
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 20px;
+      overflow: hidden;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      flex-shrink: 0;
+    }
+
+    .brand-logo img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
     }
 
     .brand-title {
@@ -1091,7 +1100,9 @@
     <header class="app-header">
       <div class="header-inner">
         <div class="brand">
-          <div class="brand-logo">🐍</div>
+          <div class="brand-logo">
+            <img src="./a1fd943e-ed61-4750-a0e6-b2b910a0bd38.png" alt="Logo ABC05" />
+          </div>
           <div>
             <h1 class="brand-title">Memories — ABC05</h1>
             <div class="brand-sub" id="syncStatusText">Đang tải dữ liệu...</div>
@@ -1167,7 +1178,7 @@
 
             <div id="fileInputWrap">
               <label for="mediaFileInput" class="file-drop" id="fileDropLabel">
-                Bấm để chọn ảnh hoặc file video từ máy (lưu trên máy qua IndexedDB; để chia sẻ video cho cả lớp trên GitHub nên dùng link YouTube/Drive)
+                Bấm để chọn ảnh sắc nét (tối đa 1400px) hoặc video từ máy (tự đồng bộ cho cả lớp khi có cấu hình Cloudinary + Firebase)
               </label>
               <input type="file" id="mediaFileInput" accept="image/*,video/*" class="hidden" />
             </div>
@@ -1248,6 +1259,8 @@
 
   <script>
     const FIREBASE_DB_URL = "";
+    const CLOUDINARY_CLOUD_NAME = "";
+    const CLOUDINARY_UPLOAD_PRESET = "";
     const GVCN_ANSWER = "Loan";
     const QUIZ_SECONDS = 10;
     const MAX_WRONG_ATTEMPTS = 3;
@@ -1277,7 +1290,6 @@
     ];
 
     const CLASS_MEMBERS = [
-      { name: "Nguyễn Văn A", dob: "01012008" },
       { name: "Phan Lê Bảo Ngân", dob: "01012008" },
       { name: "Nguyễn Minh Vũ", dob: "13072008" },
       { name: "Hồ Thị Như Ý", dob: "26042008" },
@@ -1386,8 +1398,7 @@
     let selectedTimeline = "all";
     let selectedPollSort = "all";
     let uploadMode = "file";
-    let pendingMediaFile = null;
-    let pendingMediaPreviewUrl = "";
+    let pendingMediaPayload = null;
     let quizCountdownId = null;
     let lockoutTickerId = null;
 
@@ -1503,11 +1514,11 @@
       try {
         const db = await openMediaDb();
         if (!db) return;
-        await new Promise((resolve, reject) => {
+        await new Promise((resolve) => {
           const tx = db.transaction("blobs", "readwrite");
           tx.objectStore("blobs").put(blob, id);
           tx.oncomplete = resolve;
-          tx.onerror = () => reject(tx.error);
+          tx.onerror = resolve;
         });
       } catch {}
     }
@@ -1633,6 +1644,7 @@
     const pollFilterRow = document.getElementById("pollFilterRow");
 
     const memoryForm = document.getElementById("memoryForm");
+    const submitMemoryBtn = document.getElementById("submitMemoryBtn");
     const postAuthorInput = document.getElementById("postAuthor");
     const postSectionSelect = document.getElementById("postSection");
     const monthFieldWrap = document.getElementById("monthFieldWrap");
@@ -1681,7 +1693,7 @@
       toastEl.textContent = msg;
       toastEl.classList.remove("hidden");
       clearTimeout(showToast._t);
-      showToast._t = setTimeout(() => toastEl.classList.add("hidden"), 2500);
+      showToast._t = setTimeout(() => toastEl.classList.add("hidden"), 2800);
     }
 
     function normalizeVietnamese(str) {
@@ -2044,6 +2056,10 @@
       return FIREBASE_DB_URL.trim().replace(/\/+$/, "");
     }
 
+    function hasCloudinaryConfig() {
+      return Boolean(CLOUDINARY_CLOUD_NAME.trim() && CLOUDINARY_UPLOAD_PRESET.trim());
+    }
+
     function getLocalMemories() {
       try {
         const raw = localStorage.getItem(LOCAL_MEMORIES_KEY);
@@ -2055,21 +2071,8 @@
     }
 
     function saveLocalMemories(list) {
-      const sanitized = list.map((item) => {
-        if (item.media && item.media.storage === "idb") {
-          return {
-            ...item,
-            media: {
-              kind: item.media.kind,
-              storage: "idb",
-              fileName: item.media.fileName || ""
-            }
-          };
-        }
-        return item;
-      });
       try {
-        localStorage.setItem(LOCAL_MEMORIES_KEY, JSON.stringify(sanitized));
+        localStorage.setItem(LOCAL_MEMORIES_KEY, JSON.stringify(list));
       } catch {}
     }
 
@@ -2085,10 +2088,13 @@
     }
 
     function resolveMediaSrc(item) {
+      if (item.media && item.media.srcUrl) {
+        return item.media.srcUrl;
+      }
       if (item.media && item.media.storage === "idb") {
         return mediaBlobMap[item.id] || "";
       }
-      return (item.media && item.media.srcUrl) || "";
+      return "";
     }
 
     async function loadMemories() {
@@ -2097,7 +2103,7 @@
         memories = getLocalMemories();
         await hydrateMediaUrls(memories);
         syncDot.classList.remove("online");
-        syncStatusText.textContent = "Chế độ lưu trên thiết bị này (thêm FIREBASE_DB_URL để đồng bộ chung)";
+        syncStatusText.textContent = "Chế độ lưu trên thiết bị này (thêm FIREBASE_DB_URL để cả lớp cùng thấy)";
         renderFilters();
         renderGallery();
         return;
@@ -2133,7 +2139,6 @@
       saveLocalMemories(memories);
       const baseUrl = getCleanDbUrl();
       if (!baseUrl) return;
-      if (item.media && item.media.storage === "idb") return;
       try {
         await fetch(`${baseUrl}/memories_abc05/${encodeURIComponent(item.id)}.json`, {
           method: "PUT",
@@ -2150,19 +2155,19 @@
       renderGallery();
 
       const baseUrl = getCleanDbUrl();
-      if (baseUrl && !(item.media && item.media.storage === "idb")) {
+      if (baseUrl) {
         try {
           await fetch(`${baseUrl}/memories_abc05/${encodeURIComponent(item.id)}.json`, {
             method: "PUT",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(item)
           });
-          showToast("🎉 Đã đăng lên kho Memories chung!");
+          showToast("🎉 Đã đăng lên kho Memories chung cho cả lớp!");
         } catch {
           showToast("⚠️ Đã lưu tạm trên máy (lỗi đồng bộ mạng)");
         }
       } else {
-        showToast("🎉 Đã lưu kỷ niệm!");
+        showToast("🎉 Đã lưu kỷ niệm (hãy cấu hình FIREBASE_DB_URL để cả lớp đều thấy)!");
       }
     }
 
@@ -2187,7 +2192,7 @@
       showToast("🗑️ Đã xóa kỷ niệm");
     }
 
-    function compressImageToBlob(file, maxWidth = 1080, quality = 0.8) {
+    function compressImageToDataUrl(file, maxWidth = 1400, quality = 0.85) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = (ev) => {
@@ -2203,11 +2208,8 @@
             canvas.height = height;
             const ctx = canvas.getContext("2d");
             ctx.drawImage(img, 0, 0, width, height);
-            canvas.toBlob(
-              (blob) => (blob ? resolve(blob) : reject(new Error("Canvas toBlob failed"))),
-              "image/jpeg",
-              quality
-            );
+            const dataUrl = canvas.toDataURL("image/jpeg", quality);
+            resolve(dataUrl);
           };
           img.onerror = reject;
           img.src = ev.target.result;
@@ -2215,6 +2217,27 @@
         reader.onerror = reject;
         reader.readAsDataURL(file);
       });
+    }
+
+    async function uploadVideoToCloudinary(file) {
+      const cloudName = CLOUDINARY_CLOUD_NAME.trim();
+      const preset = CLOUDINARY_UPLOAD_PRESET.trim();
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("upload_preset", preset);
+
+      const res = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/video/upload`, {
+        method: "POST",
+        body: formData
+      });
+      if (!res.ok) {
+        throw new Error("Cloudinary upload failed");
+      }
+      const data = await res.json();
+      if (!data || !data.secure_url) {
+        throw new Error("Missing secure_url");
+      }
+      return data.secure_url;
     }
 
     function parseMediaUrl(rawUrl) {
@@ -2248,11 +2271,7 @@
         modePills.forEach((p) => p.classList.toggle("active", p === pill));
         fileInputWrap.classList.toggle("hidden", uploadMode !== "file");
         linkInputWrap.classList.toggle("hidden", uploadMode !== "link");
-        pendingMediaFile = null;
-        if (pendingMediaPreviewUrl) {
-          URL.revokeObjectURL(pendingMediaPreviewUrl);
-          pendingMediaPreviewUrl = "";
-        }
+        pendingMediaPayload = null;
         previewBox.classList.add("hidden");
         previewBox.innerHTML = "";
       });
@@ -2262,30 +2281,36 @@
       const file = e.target.files && e.target.files[0];
       if (!file) return;
 
-      if (pendingMediaPreviewUrl) {
-        URL.revokeObjectURL(pendingMediaPreviewUrl);
-        pendingMediaPreviewUrl = "";
+      const isVideoFile = file.type.startsWith("video/") || /\.(mp4|webm|ogg|mov)$/i.test(file.name);
+      if (isVideoFile) {
+        const localUrl = URL.createObjectURL(file);
+        pendingMediaPayload = {
+          kind: "video",
+          rawFile: file,
+          localUrl,
+          fileName: file.name
+        };
+        fileDropLabel.textContent = hasCloudinaryConfig()
+          ? `🎬 Đã chọn video (sẽ tự tải lên cho cả lớp khi bấm Đăng): ${file.name}`
+          : `🎬 Đã chọn video (xem trên máy này; thêm Cloudinary để cả lớp cùng xem): ${file.name}`;
+        previewBox.innerHTML = `<video src="${localUrl}" controls></video>`;
+        previewBox.classList.remove("hidden");
+        return;
       }
 
-      if (file.type.startsWith("video/")) {
-        const sizeMb = (file.size / (1024 * 1024)).toFixed(1);
-        pendingMediaFile = { kind: "video", blob: file, fileName: file.name };
-        pendingMediaPreviewUrl = URL.createObjectURL(file);
-        fileDropLabel.textContent = `✅ Đã chọn video: ${file.name} (${sizeMb} MB)`;
-        previewBox.innerHTML = `<video src="${pendingMediaPreviewUrl}" controls playsinline></video>`;
+      fileDropLabel.textContent = `⏳ Đang xử lý ảnh sắc nét: ${file.name}...`;
+      try {
+        const dataUrl = await compressImageToDataUrl(file, 1400, 0.85);
+        pendingMediaPayload = {
+          kind: "image",
+          srcUrl: dataUrl,
+          fileName: file.name
+        };
+        fileDropLabel.textContent = `✅ Đã sẵn sàng chia sẻ ảnh nét: ${file.name}`;
+        previewBox.innerHTML = `<img src="${dataUrl}" alt="Xem trước" />`;
         previewBox.classList.remove("hidden");
-      } else {
-        fileDropLabel.textContent = `⏳ Đang xử lý ảnh: ${file.name}...`;
-        try {
-          const blob = await compressImageToBlob(file);
-          pendingMediaFile = { kind: "image", blob, fileName: file.name };
-          pendingMediaPreviewUrl = URL.createObjectURL(blob);
-          fileDropLabel.textContent = `✅ Đã chọn ảnh: ${file.name}`;
-          previewBox.innerHTML = `<img src="${pendingMediaPreviewUrl}" alt="Xem trước" />`;
-          previewBox.classList.remove("hidden");
-        } catch {
-          fileDropLabel.textContent = "❌ Không đọc được file ảnh này";
-        }
+      } catch {
+        fileDropLabel.textContent = "❌ Không đọc được file ảnh này";
       }
     });
 
@@ -2327,18 +2352,54 @@
 
       if (sectionKey !== "confession") {
         if (uploadMode === "file") {
-          if (!pendingMediaFile) {
-            showToast("⚠️ Bạn chưa chọn file ảnh hoặc video từ máy!");
+          if (!pendingMediaPayload) {
+            showToast("⚠️ Bạn chưa chọn ảnh hoặc video từ máy!");
             return;
           }
-          await saveMediaBlobToDb(id, pendingMediaFile.blob);
-          const objUrl = URL.createObjectURL(pendingMediaFile.blob);
-          mediaBlobMap[id] = objUrl;
-          mediaPayload = {
-            kind: pendingMediaFile.kind,
-            storage: "idb",
-            fileName: pendingMediaFile.fileName
-          };
+
+          if (pendingMediaPayload.kind === "image") {
+            mediaPayload = {
+              kind: "image",
+              srcUrl: pendingMediaPayload.srcUrl,
+              fileName: pendingMediaPayload.fileName
+            };
+          } else if (pendingMediaPayload.kind === "video") {
+            const rawFile = pendingMediaPayload.rawFile;
+            if (hasCloudinaryConfig() && rawFile) {
+              submitMemoryBtn.disabled = true;
+              submitMemoryBtn.textContent = "⏳ Đang tải video cho cả lớp...";
+              try {
+                const cloudUrl = await uploadVideoToCloudinary(rawFile);
+                mediaPayload = {
+                  kind: "video",
+                  srcUrl: cloudUrl,
+                  fileName: pendingMediaPayload.fileName
+                };
+              } catch {
+                await saveMediaBlobToDb(id, rawFile);
+                mediaBlobMap[id] = URL.createObjectURL(rawFile);
+                mediaPayload = {
+                  kind: "video",
+                  storage: "idb",
+                  fileName: pendingMediaPayload.fileName
+                };
+                showToast("⚠️ Lỗi tải video lên kho chung — đã lưu tạm trên máy này");
+              } finally {
+                submitMemoryBtn.disabled = false;
+                submitMemoryBtn.textContent = "Đăng lên dòng thời gian";
+              }
+            } else {
+              if (rawFile) {
+                await saveMediaBlobToDb(id, rawFile);
+                mediaBlobMap[id] = URL.createObjectURL(rawFile);
+              }
+              mediaPayload = {
+                kind: "video",
+                storage: "idb",
+                fileName: pendingMediaPayload.fileName
+              };
+            }
+          }
         } else {
           const rawUrl = mediaUrlInput.value.trim();
           if (!rawUrl) {
@@ -2368,9 +2429,8 @@
       postCaptionInput.value = "";
       mediaUrlInput.value = "";
       mediaFileInput.value = "";
-      pendingMediaFile = null;
-      pendingMediaPreviewUrl = "";
-      fileDropLabel.textContent = "Bấm để chọn ảnh hoặc file video từ máy (lưu trên máy qua IndexedDB; để chia sẻ video cho cả lớp trên GitHub nên dùng link YouTube/Drive)";
+      pendingMediaPayload = null;
+      fileDropLabel.textContent = "Bấm để chọn ảnh sắc nét (tối đa 1400px) hoặc video từ máy (tự đồng bộ cho cả lớp khi có cấu hình Cloudinary + Firebase)";
       previewBox.classList.add("hidden");
       previewBox.innerHTML = "";
 
@@ -2756,7 +2816,7 @@
         modalMedia.appendChild(vid);
         vid.play().catch(() => {});
       } else {
-        modalMedia.innerHTML = `<div style="padding:28px;color:#cbd5e1;text-align:center;">Video lưu cục bộ trên máy khác hoặc chưa tìm thấy file. Nên chia sẻ bằng link YouTube/Drive để mở trên mọi thiết bị.</div>`;
+        modalMedia.innerHTML = `<div style="padding:28px;color:#cbd5e1;text-align:center;">Video này chỉ lưu trên thiết bị người đăng hoặc chưa cấu hình Cloudinary để chia sẻ cho cả lớp.</div>`;
       }
       const authorLabel = item.anonymous ? "Ẩn danh" : item.author;
       const secObj = SECTIONS.find((s) => s.key === item.section);
