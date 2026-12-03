@@ -242,6 +242,23 @@
       box-shadow: 0 2px 8px rgba(239, 68, 68, 0.5);
     }
 
+    .section-unseen-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px;
+      margin-left: 6px;
+      border-radius: 999px;
+      background: #ef4444;
+      color: #ffffff;
+      font-size: 10.5px;
+      font-weight: 800;
+      line-height: 1;
+      vertical-align: middle;
+    }
+
     .btn-mod {
       background: rgba(251, 191, 36, 0.14);
       color: var(--gold);
@@ -438,9 +455,9 @@
 
     .mod-member-list {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
       gap: 8px;
-      max-height: 220px;
+      max-height: 240px;
       overflow-y: auto;
       padding-right: 4px;
     }
@@ -457,14 +474,20 @@
       font-size: 12.5px;
     }
 
+    .mod-member-btns {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
     .mod-lock-btn {
-      padding: 4px 9px;
+      padding: 4px 8px;
       border-radius: 8px;
       border: 1px solid var(--border);
-      font-size: 11.5px;
+      font-size: 11px;
       font-weight: 700;
       cursor: pointer;
-      flex-shrink: 0;
     }
 
     .mod-lock-btn.locked {
@@ -477,6 +500,22 @@
       background: rgba(52, 211, 153, 0.15);
       border-color: rgba(52, 211, 153, 0.45);
       color: var(--success);
+    }
+
+    .mod-reset-btn {
+      padding: 4px 8px;
+      border-radius: 8px;
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      background: rgba(251, 191, 36, 0.14);
+      color: var(--gold);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .mod-reset-btn:hover {
+      background: rgba(251, 191, 36, 0.25);
+      color: #fff;
     }
 
     .real-name-tag {
@@ -558,6 +597,8 @@
     }
 
     .section-btn {
+      display: inline-flex;
+      align-items: center;
       padding: 8px 14px;
       border-radius: 10px;
       border: 1px solid var(--border);
@@ -769,6 +810,7 @@
     }
 
     .memory-card {
+      position: relative;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 16px;
@@ -781,6 +823,22 @@
     .memory-card:hover {
       transform: translateY(-2px);
       border-color: rgba(56, 189, 248, 0.45);
+    }
+
+    .new-media-pill {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 3;
+      background: #ef4444;
+      color: #ffffff;
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+      box-shadow: 0 3px 10px rgba(239, 68, 68, 0.55);
+      pointer-events: none;
     }
 
     .media-thumb {
@@ -1525,8 +1583,9 @@
         <div class="bgm-bar" id="bgmBar">
           <span>🎵</span>
           <span id="bgmTrackName" style="max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Nhạc nền ABC05</span>
+          <button id="bgmPrevBtn" class="bgm-btn" type="button" title="Quay lại bài cũ">⏮</button>
           <button id="bgmToggleBtn" class="bgm-btn" type="button">▶ Phát</button>
-          <button id="bgmNextBtn" class="bgm-btn" type="button" title="Đổi bài nhạc nền">⏭</button>
+          <button id="bgmNextBtn" class="bgm-btn" type="button" title="Sang bài tiếp theo">⏭</button>
         </div>
 
         <div class="user-actions">
@@ -1557,7 +1616,7 @@
         </div>
         <div class="mod-stats" id="modStatsRow"></div>
         <div style="font-size:12.5px;color:var(--muted);margin-bottom:8px;font-weight:600;">
-          Quyền lợi đang bật: Hiện tên thật đăng nhập kế bên mọi người (kể cả khi đổi tên hoặc ẩn danh), xóa mọi bài/tin nhắn, khóa/mở tài khoản thành viên.
+          Quyền lợi đang bật: Hiện tên thật đăng nhập kế bên mọi người (kể cả khi đổi tên hoặc ẩn danh), xóa mọi bài/tin nhắn, khóa/mở tài khoản và reset mật khẩu về ngày sinh.
         </div>
         <div id="modMemberList" class="mod-member-list"></div>
       </section>
@@ -1727,8 +1786,16 @@
     const LOCKOUT_MS = 10 * 60 * 1000;
     const MOD_ACCOUNT_NAME = "Vũ Hoàng Vĩnh Lộc";
 
-    // Danh sách nhạc nền ABC05 — tên hiển thị trùng khớp bản file trên repo GitHub
+    // Danh sách 21 bài phát theo thứ tự — tên hiển thị trùng khớp tên file
     const BGM_PLAYLIST = [
+      { title: "2011-lop10.mp3.mp3", url: "./2011-lop10.mp3.mp3" },
+      { title: "2011-lop11.mp3.mp3", url: "./2011-lop11.mp3.mp3" },
+      { title: "2011-lop12.mp3.mp3", url: "./2011-lop12.mp3.mp3" },
+      { title: "baikatuoitre.mp3.mp3", url: "./baikatuoitre.mp3.mp3" },
+      { title: "baitheduc.mp3.mp3", url: "./baitheduc.mp3.mp3" },
+      { title: "camonnguoidathucccungtoi.mp3.mp3", url: "./camonnguoidathucccungtoi.mp3.mp3" },
+      { title: "changconnamay.mp3.mp3", url: "./changconnamay.mp3.mp3" },
+      { title: "flashmodlop10.mp3.mp3", url: "./flashmodlop10.mp3.mp3" },
       { title: "maiminhxa.mp3.mp3", url: "./maiminhxa.mp3.mp3" },
       { title: "namthangay.mp3.mp3", url: "./namthangay.mp3.mp3" },
       { title: "nucuo1820.mp3.mp3", url: "./nucuo1820.mp3.mp3" },
@@ -1841,6 +1908,7 @@
     const LOCAL_MEMORIES_KEY = "abc05_memories_2023_2026_v4";
     const LOCAL_CHAT_KEY = "abc05_group_chat_v1";
     const LAST_SEEN_CHAT_KEY = "abc05_last_seen_chat_v1";
+    const SEEN_MEDIA_KEY = "abc05_seen_media_ids_v1";
     const SESSION_USER_KEY = "abc05_logged_in_user_v2";
     const SECURITY_STATE_KEY = "abc05_quiz_security_v1";
     const CUSTOM_PASSWORDS_KEY = "abc05_custom_passwords_v1";
@@ -1944,11 +2012,99 @@
       } catch {}
     }
 
+    function resetPasswordToDob(member) {
+      if (!isModUser() || !member) return;
+      if (normalizeVietnamese(member.name) === normalizeVietnamese(MOD_ACCOUNT_NAME)) {
+        showToast("⚠️ Tài khoản quản lý chính không reset qua nút này");
+        return;
+      }
+      const map = getCustomPasswords();
+      delete map[member.name];
+      try {
+        localStorage.setItem(CUSTOM_PASSWORDS_KEY, JSON.stringify(map));
+      } catch {}
+      showToast(`🔑 Đã reset MK của ${member.name} về ngày sinh (${member.dob})`);
+      renderModPanel();
+    }
+
     function getEffectivePassword(member) {
       const map = getCustomPasswords();
       return Object.prototype.hasOwnProperty.call(map, member.name) && map[member.name]
         ? map[member.name]
         : member.dob;
+    }
+
+    /* ===== THÔNG BÁO ẢNH / VIDEO CHƯA XEM THEO TỪNG MỤC ===== */
+    function isVisualMediaItem(item) {
+      return Boolean(item && item.media && item.media.kind !== "confession");
+    }
+
+    function isOwnMemoryItem(item) {
+      if (!item) return false;
+      const ownerCandidates = [item.loginName, item.realAuthor, item.author].filter(Boolean);
+      return ownerCandidates.some((n) =>
+        (activeAccountName && normalizeVietnamese(n) === normalizeVietnamese(activeAccountName)) ||
+        (activeDisplayName && normalizeVietnamese(n) === normalizeVietnamese(activeDisplayName))
+      );
+    }
+
+    function getSeenMediaMap() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(SEEN_MEDIA_KEY) || "{}");
+        return raw && typeof raw === "object" ? raw : {};
+      } catch {
+        return {};
+      }
+    }
+
+    function getUserSeenMediaSet() {
+      const map = getSeenMediaMap();
+      const key = getChatUserKey();
+      const arr = Array.isArray(map[key]) ? map[key] : [];
+      return new Set(arr);
+    }
+
+    function saveUserSeenMediaSet(seenSet) {
+      const map = getSeenMediaMap();
+      const key = getChatUserKey();
+      map[key] = Array.from(seenSet);
+      try {
+        localStorage.setItem(SEEN_MEDIA_KEY, JSON.stringify(map));
+      } catch {}
+    }
+
+    function isUnseenVisualMedia(item) {
+      if (!activeDisplayName || !isVisualMediaItem(item) || isOwnMemoryItem(item)) return false;
+      return !getUserSeenMediaSet().has(item.id);
+    }
+
+    function markVisualMediaAsSeen(ids) {
+      if (!activeDisplayName || !Array.isArray(ids) || ids.length === 0) return;
+      const seenSet = getUserSeenMediaSet();
+      let changed = false;
+      ids.forEach((id) => {
+        if (id && !seenSet.has(id)) {
+          seenSet.add(id);
+          changed = true;
+        }
+      });
+      if (changed) {
+        saveUserSeenMediaSet(seenSet);
+      }
+    }
+
+    function markSectionVisualMediaSeen(sectionKey) {
+      if (!sectionKey || sectionKey === "all") return;
+      const ids = memories
+        .filter((m) => m.section === sectionKey && isUnseenVisualMedia(m))
+        .map((m) => m.id);
+      if (ids.length > 0) {
+        markVisualMediaAsSeen(ids);
+      }
+    }
+
+    function getUnseenCountForSection(sectionKey) {
+      return memories.filter((m) => m.section === sectionKey && isUnseenVisualMedia(m)).length;
     }
 
     function getSecurityState() {
@@ -2071,28 +2227,31 @@
       } catch {}
     }
 
+    /* ===== PHÁT NHẠC NỀN TUẦN TỰ 21 BÀI ===== */
     const bgmAudio = new Audio();
-    bgmAudio.loop = true;
+    bgmAudio.loop = false;
     bgmAudio.volume = 0.45;
 
     let bgmIndex = 0;
     let bgmPlaying = false;
 
     const bgmTrackName = document.getElementById("bgmTrackName");
+    const bgmPrevBtn = document.getElementById("bgmPrevBtn");
     const bgmToggleBtn = document.getElementById("bgmToggleBtn");
     const bgmNextBtn = document.getElementById("bgmNextBtn");
 
     function updateBgmUi() {
       const track = BGM_PLAYLIST[bgmIndex] || { title: "Nhạc nền ABC05" };
-      bgmTrackName.textContent = track.title;
+      bgmTrackName.textContent = `${bgmIndex + 1}/${BGM_PLAYLIST.length} • ${track.title}`;
       bgmToggleBtn.textContent = bgmPlaying ? "⏸ Tạm dừng" : "▶ Phát";
       bgmToggleBtn.classList.toggle("playing", bgmPlaying);
     }
 
-    async function playBgm() {
+    async function playBgm(forceReload = false) {
       const track = BGM_PLAYLIST[bgmIndex];
       if (!track || !track.url) return;
-      if (bgmAudio.src !== new URL(track.url, window.location.href).href) {
+      const targetHref = new URL(track.url, window.location.href).href;
+      if (forceReload || bgmAudio.src !== targetHref) {
         bgmAudio.src = track.url;
       }
       bgmAudio.muted = false;
@@ -2104,7 +2263,7 @@
       } catch {
         bgmPlaying = false;
         updateBgmUi();
-        showToast("⚠️ Không phát được nhạc — kiểm tra file trên GitHub hoặc bấm Phát lại");
+        showToast(`⚠️ Không phát được ${track.title} — kiểm tra file trên GitHub hoặc bấm Phát lại`);
       }
     }
 
@@ -2114,17 +2273,33 @@
       updateBgmUi();
     }
 
+    function selectTrackByDelta(delta) {
+      bgmIndex = (bgmIndex + delta + BGM_PLAYLIST.length) % BGM_PLAYLIST.length;
+      const track = BGM_PLAYLIST[bgmIndex];
+      if (track && track.url) {
+        bgmAudio.src = track.url;
+      }
+      updateBgmUi();
+      if (bgmPlaying) {
+        playBgm(true);
+      }
+    }
+
+    bgmPrevBtn.addEventListener("click", () => selectTrackByDelta(-1));
+    bgmNextBtn.addEventListener("click", () => selectTrackByDelta(1));
     bgmToggleBtn.addEventListener("click", () => {
       if (bgmPlaying) pauseBgm();
       else playBgm();
     });
 
-    bgmNextBtn.addEventListener("click", () => {
+    bgmAudio.addEventListener("ended", () => {
       bgmIndex = (bgmIndex + 1) % BGM_PLAYLIST.length;
-      const track = BGM_PLAYLIST[bgmIndex];
-      if (track && track.url) bgmAudio.src = track.url;
+      const nextTrack = BGM_PLAYLIST[bgmIndex];
+      if (nextTrack && nextTrack.url) {
+        bgmAudio.src = nextTrack.url;
+      }
       updateBgmUi();
-      if (bgmPlaying) playBgm();
+      playBgm(true);
     });
 
     updateBgmUi();
@@ -2238,17 +2413,34 @@
         const info = document.createElement("div");
         info.innerHTML = `
           <div style="font-weight:700;color:#f8fafc;">${escapeHtml(member.name)}</div>
-          <div style="font-size:11px;color:var(--muted);">${isSelf ? "Quản lý chính" : (locked ? "Đang bị khóa" : "Hoạt động")}</div>
+          <div style="font-size:11px;color:var(--muted);">${isSelf ? "Quản lý chính" : `NS: ${member.dob} • ${locked ? "Đang khóa" : "Hoạt động"}`}</div>
         `;
         row.appendChild(info);
 
         if (!isSelf) {
+          const btnsWrap = document.createElement("div");
+          btnsWrap.className = "mod-member-btns";
+
+          const resetBtn = document.createElement("button");
+          resetBtn.type = "button";
+          resetBtn.className = "mod-reset-btn";
+          resetBtn.textContent = "Reset MK";
+          resetBtn.title = `Khôi phục MK về ngày sinh ${member.dob}`;
+          resetBtn.addEventListener("click", () => {
+            if (confirm(`Reset mật khẩu của ${member.name} về ngày sinh (${member.dob})?`)) {
+              resetPasswordToDob(member);
+            }
+          });
+          btnsWrap.appendChild(resetBtn);
+
           const btn = document.createElement("button");
           btn.type = "button";
           btn.className = "mod-lock-btn " + (locked ? "locked" : "unlocked");
           btn.textContent = locked ? "Mở khóa" : "Khóa";
           btn.addEventListener("click", () => toggleLockMember(member.name));
-          row.appendChild(btn);
+          btnsWrap.appendChild(btn);
+
+          row.appendChild(btnsWrap);
         }
 
         modMemberList.appendChild(row);
@@ -3378,6 +3570,7 @@
         createdAt: Date.now()
       });
 
+      markVisualMediaAsSeen([id]);
       await createMemoryItem(newItem);
 
       postCaptionInput.value = "";
@@ -3400,15 +3593,34 @@
 
       SECTIONS.forEach((sec) => {
         const count = memories.filter((m) => m.section === sec.key).length;
+        const unseenMediaCount = getUnseenCountForSection(sec.key);
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "section-btn" + (selectedSection === sec.key ? " active" : "");
-        btn.innerHTML = `${sec.label}<span class="count-pill">(${count})</span>`;
+
+        const labelSpan = document.createElement("span");
+        labelSpan.textContent = sec.label;
+        btn.appendChild(labelSpan);
+
+        const countSpan = document.createElement("span");
+        countSpan.className = "count-pill";
+        countSpan.textContent = `(${count})`;
+        btn.appendChild(countSpan);
+
+        if (unseenMediaCount > 0) {
+          const badge = document.createElement("span");
+          badge.className = "section-unseen-badge";
+          badge.textContent = unseenMediaCount > 99 ? "99+" : String(unseenMediaCount);
+          badge.title = `${unseenMediaCount} ảnh/video chưa xem ở mục ${sec.label}`;
+          btn.appendChild(badge);
+        }
+
         btn.addEventListener("click", () => {
           selectedSection = sec.key;
           selectedTimeline = "all";
           postSectionSelect.value = sec.key;
           syncComposerBySection();
+          markSectionVisualMediaSeen(sec.key);
           renderFilters();
           renderGallery();
         });
@@ -3537,6 +3749,14 @@
         const item = ensureMemoryShape(rawItem);
         const card = document.createElement("article");
         card.className = "memory-card";
+
+        const isUnseen = isUnseenVisualMedia(item);
+        if (isUnseen) {
+          const unseenPill = document.createElement("span");
+          unseenPill.className = "new-media-pill";
+          unseenPill.textContent = "Chưa xem";
+          card.appendChild(unseenPill);
+        }
 
         const resolvedSrc = resolveMediaSrc(item);
         const isConfession = item.media && item.media.kind === "confession";
@@ -3694,7 +3914,10 @@
           saveBtn.title = isVideo ? "Lưu video về máy" : "Lưu ảnh về máy";
           saveBtn.addEventListener("click", (ev) => {
             ev.stopPropagation();
+            markVisualMediaAsSeen([item.id]);
             saveMediaItemToDevice(item);
+            renderFilters();
+            renderGallery();
           });
           actionsBox.appendChild(saveBtn);
         }
@@ -3876,6 +4099,12 @@
     }
 
     async function openLightbox(item) {
+      if (isVisualMediaItem(item)) {
+        markVisualMediaAsSeen([item.id]);
+        renderFilters();
+        renderGallery();
+      }
+
       modalMedia.innerHTML = "";
       let src = resolveMediaSrc(item);
       if (!src && item.media && item.media.storage === "idb") {
