@@ -841,6 +841,19 @@
       pointer-events: none;
     }
 
+    .new-cmt-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: #ef4444;
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      box-shadow: 0 2px 8px rgba(239, 68, 68, 0.45);
+    }
+
     .media-thumb {
       position: relative;
       width: 100%;
@@ -1590,6 +1603,10 @@
 
         <div class="user-actions">
           <button id="modToggleBtn" class="btn btn-mod hidden" type="button">🛡️ Quản lý: TẮT</button>
+          <button id="unreadCmtBtn" class="btn btn-ghost hidden" type="button">
+            <span>💬 Bình luận mới</span>
+            <span id="unreadCmtBadge" class="unread-badge hidden">0</span>
+          </button>
           <button id="toggleChatBtn" class="btn btn-ghost" type="button">
             <span>💬 Group ABC05</span>
             <span id="unreadChatBadge" class="unread-badge hidden">0</span>
@@ -1786,7 +1803,7 @@
     const LOCKOUT_MS = 10 * 60 * 1000;
     const MOD_ACCOUNT_NAME = "Vũ Hoàng Vĩnh Lộc";
 
-    // Danh sách 21 bài phát theo thứ tự — tên hiển thị trùng khớp tên file
+    // Danh sách 21 bài phát theo thứ tự — kèm danh sách đường dẫn dự phòng cho bài nucuo1820.mp3.mp3
     const BGM_PLAYLIST = [
       { title: "2011-lop10.mp3.mp3", url: "./2011-lop10.mp3.mp3" },
       { title: "2011-lop11.mp3.mp3", url: "./2011-lop11.mp3.mp3" },
@@ -1798,7 +1815,16 @@
       { title: "flashmodlop10.mp3.mp3", url: "./flashmodlop10.mp3.mp3" },
       { title: "maiminhxa.mp3.mp3", url: "./maiminhxa.mp3.mp3" },
       { title: "namthangay.mp3.mp3", url: "./namthangay.mp3.mp3" },
-      { title: "nucuo1820.mp3.mp3", url: "./nucuo1820.mp3.mp3" },
+      {
+        title: "nucuo1820.mp3.mp3",
+        url: "./nucuo1820.mp3.mp3",
+        fallbacks: [
+          encodeURI("./nucuo1820.mp3.mp3"),
+          "./nucuoi1820.mp3.mp3",
+          encodeURI("./nucuoi1820.mp3.mp3"),
+          "./nucuoi1820.mp3"
+        ]
+      },
       { title: "phepmau.mp3.mp3", url: "./phepmau.mp3.mp3" },
       { title: "thanhxuan.mp3.mp3", url: "./thanhxuan.mp3.mp3" },
       { title: "thucgiac.mp3.mp3", url: "./thucgiac.mp3.mp3" },
@@ -1909,6 +1935,7 @@
     const LOCAL_CHAT_KEY = "abc05_group_chat_v1";
     const LAST_SEEN_CHAT_KEY = "abc05_last_seen_chat_v1";
     const SEEN_MEDIA_KEY = "abc05_seen_media_ids_v1";
+    const SEEN_CMT_KEY = "abc05_seen_cmt_counts_v1";
     const SESSION_USER_KEY = "abc05_logged_in_user_v2";
     const SECURITY_STATE_KEY = "abc05_quiz_security_v1";
     const CUSTOM_PASSWORDS_KEY = "abc05_custom_passwords_v1";
@@ -2107,6 +2134,85 @@
       return memories.filter((m) => m.section === sectionKey && isUnseenVisualMedia(m)).length;
     }
 
+    /* ===== THÔNG BÁO BÌNH LUẬN MỚI CHO CHỦ BÀI ĐĂNG ===== */
+    function getSeenCmtMap() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(SEEN_CMT_KEY) || "{}");
+        return raw && typeof raw === "object" ? raw : {};
+      } catch {
+        return {};
+      }
+    }
+
+    function getUserSeenCmtCounts() {
+      const map = getSeenCmtMap();
+      const key = getChatUserKey();
+      const obj = map[key];
+      return obj && typeof obj === "object" ? obj : {};
+    }
+
+    function saveUserSeenCmtCounts(countsObj) {
+      const map = getSeenCmtMap();
+      const key = getChatUserKey();
+      map[key] = countsObj;
+      try {
+        localStorage.setItem(SEEN_CMT_KEY, JSON.stringify(map));
+      } catch {}
+    }
+
+    function getOthersCommentCount(item) {
+      const cmts = Array.isArray(item && item.comments) ? item.comments : [];
+      return cmts.filter((cmt) => {
+        const byLogin = Boolean(
+          activeAccountName && cmt.loginName &&
+          normalizeVietnamese(cmt.loginName) === normalizeVietnamese(activeAccountName)
+        );
+        const byDisplay = Boolean(
+          activeDisplayName && cmt.author &&
+          normalizeVietnamese(cmt.author) === normalizeVietnamese(activeDisplayName)
+        );
+        return !(byLogin || byDisplay);
+      }).length;
+    }
+
+    function getUnreadCommentCountForPost(item) {
+      if (!activeDisplayName || !isOwnMemoryItem(item)) return 0;
+      const othersCount = getOthersCommentCount(item);
+      const seenCount = Number(getUserSeenCmtCounts()[item.id]) || 0;
+      return Math.max(0, othersCount - seenCount);
+    }
+
+    function markPostCommentsAsSeen(item) {
+      if (!activeDisplayName || !item || !isOwnMemoryItem(item)) return;
+      const counts = getUserSeenCmtCounts();
+      counts[item.id] = getOthersCommentCount(item);
+      saveUserSeenCmtCounts(counts);
+      updateUnreadCommentsSummary();
+    }
+
+    function updateUnreadCommentsSummary() {
+      if (!unreadCmtBtn || !unreadCmtBadge) return;
+      if (!activeDisplayName) {
+        unreadCmtBtn.classList.add("hidden");
+        unreadCmtBadge.classList.add("hidden");
+        return;
+      }
+
+      let totalUnread = 0;
+      memories.forEach((m) => {
+        totalUnread += getUnreadCommentCountForPost(m);
+      });
+
+      if (totalUnread > 0) {
+        unreadCmtBadge.textContent = totalUnread > 99 ? "99+" : String(totalUnread);
+        unreadCmtBadge.classList.remove("hidden");
+        unreadCmtBtn.classList.remove("hidden");
+      } else {
+        unreadCmtBadge.classList.add("hidden");
+        unreadCmtBtn.classList.add("hidden");
+      }
+    }
+
     function getSecurityState() {
       try {
         const raw = JSON.parse(localStorage.getItem(SECURITY_STATE_KEY) || "null");
@@ -2227,13 +2333,15 @@
       } catch {}
     }
 
-    /* ===== PHÁT NHẠC NỀN TUẦN TỰ 21 BÀI ===== */
+    /* ===== PHÁT NHẠC NỀN TUẦN TỰ 21 BÀI + TỰ THỬ ĐƯỜNG DẪN DỰ PHÒNG ===== */
     const bgmAudio = new Audio();
     bgmAudio.loop = false;
     bgmAudio.volume = 0.45;
 
     let bgmIndex = 0;
     let bgmPlaying = false;
+    let bgmCandidateList = [];
+    let bgmCandidateIdx = 0;
 
     const bgmTrackName = document.getElementById("bgmTrackName");
     const bgmPrevBtn = document.getElementById("bgmPrevBtn");
@@ -2247,20 +2355,52 @@
       bgmToggleBtn.classList.toggle("playing", bgmPlaying);
     }
 
+    function buildTrackCandidates(track) {
+      const raw = [track.url, ...(Array.isArray(track.fallbacks) ? track.fallbacks : [])].filter(Boolean);
+      const unique = [];
+      raw.forEach((u) => {
+        if (!unique.includes(u)) unique.push(u);
+      });
+      return unique;
+    }
+
+    async function tryPlayCandidate(url) {
+      bgmAudio.src = url;
+      bgmAudio.load();
+      bgmAudio.muted = false;
+      bgmAudio.volume = 0.45;
+      await bgmAudio.play();
+      bgmPlaying = true;
+      updateBgmUi();
+    }
+
     async function playBgm(forceReload = false) {
       const track = BGM_PLAYLIST[bgmIndex];
       if (!track || !track.url) return;
-      const targetHref = new URL(track.url, window.location.href).href;
-      if (forceReload || bgmAudio.src !== targetHref) {
-        bgmAudio.src = track.url;
+
+      if (forceReload || bgmCandidateList.length === 0) {
+        bgmCandidateList = buildTrackCandidates(track);
+        bgmCandidateIdx = 0;
       }
-      bgmAudio.muted = false;
-      bgmAudio.volume = 0.45;
+
+      const currentUrl = bgmCandidateList[bgmCandidateIdx] || track.url;
+      const targetHref = new URL(currentUrl, window.location.href).href;
+
+      if (!forceReload && bgmPlaying && bgmAudio.src === targetHref) {
+        return;
+      }
+
       try {
-        await bgmAudio.play();
-        bgmPlaying = true;
-        updateBgmUi();
+        await tryPlayCandidate(currentUrl);
       } catch {
+        const nextIdx = bgmCandidateIdx + 1;
+        if (nextIdx < bgmCandidateList.length) {
+          bgmCandidateIdx = nextIdx;
+          try {
+            await tryPlayCandidate(bgmCandidateList[bgmCandidateIdx]);
+            return;
+          } catch {}
+        }
         bgmPlaying = false;
         updateBgmUi();
         showToast(`⚠️ Không phát được ${track.title} — kiểm tra file trên GitHub hoặc bấm Phát lại`);
@@ -2276,8 +2416,10 @@
     function selectTrackByDelta(delta) {
       bgmIndex = (bgmIndex + delta + BGM_PLAYLIST.length) % BGM_PLAYLIST.length;
       const track = BGM_PLAYLIST[bgmIndex];
-      if (track && track.url) {
-        bgmAudio.src = track.url;
+      bgmCandidateList = track ? buildTrackCandidates(track) : [];
+      bgmCandidateIdx = 0;
+      if (bgmCandidateList[0]) {
+        bgmAudio.src = bgmCandidateList[0];
       }
       updateBgmUi();
       if (bgmPlaying) {
@@ -2285,18 +2427,29 @@
       }
     }
 
+    bgmAudio.addEventListener("error", () => {
+      if (!bgmPlaying) return;
+      const nextIdx = bgmCandidateIdx + 1;
+      if (nextIdx < bgmCandidateList.length) {
+        bgmCandidateIdx = nextIdx;
+        tryPlayCandidate(bgmCandidateList[bgmCandidateIdx]).catch(() => {});
+      }
+    });
+
     bgmPrevBtn.addEventListener("click", () => selectTrackByDelta(-1));
     bgmNextBtn.addEventListener("click", () => selectTrackByDelta(1));
     bgmToggleBtn.addEventListener("click", () => {
       if (bgmPlaying) pauseBgm();
-      else playBgm();
+      else playBgm(true);
     });
 
     bgmAudio.addEventListener("ended", () => {
       bgmIndex = (bgmIndex + 1) % BGM_PLAYLIST.length;
       const nextTrack = BGM_PLAYLIST[bgmIndex];
-      if (nextTrack && nextTrack.url) {
-        bgmAudio.src = nextTrack.url;
+      bgmCandidateList = nextTrack ? buildTrackCandidates(nextTrack) : [];
+      bgmCandidateIdx = 0;
+      if (bgmCandidateList[0]) {
+        bgmAudio.src = bgmCandidateList[0];
       }
       updateBgmUi();
       playBgm(true);
@@ -2332,6 +2485,9 @@
     const logoutBtn = document.getElementById("logoutBtn");
     const toggleComposerBtn = document.getElementById("toggleComposerBtn");
     const composerCard = document.getElementById("composerCard");
+
+    const unreadCmtBtn = document.getElementById("unreadCmtBtn");
+    const unreadCmtBadge = document.getElementById("unreadCmtBadge");
 
     const modToggleBtn = document.getElementById("modToggleBtn");
     const modPanel = document.getElementById("modPanel");
@@ -2461,6 +2617,30 @@
     modCycleMusicBtn.addEventListener("click", () => {
       bgmNextBtn.click();
     });
+
+    if (unreadCmtBtn) {
+      unreadCmtBtn.addEventListener("click", () => {
+        const target = memories.find((m) => getUnreadCommentCountForPost(m) > 0);
+        if (!target) return;
+        selectedSection = "all";
+        selectedTimeline = "all";
+        selectedPollSort = "all";
+        renderFilters();
+        renderGallery();
+        setTimeout(() => {
+          const cardEl = document.getElementById(`mem_card_${target.id}`);
+          if (cardEl) {
+            cardEl.scrollIntoView({ behavior: "smooth", block: "center" });
+            cardEl.style.outline = "2px solid var(--primary)";
+            setTimeout(() => {
+              cardEl.style.outline = "";
+            }, 1400);
+          }
+          markPostCommentsAsSeen(target);
+          renderGallery();
+        }, 60);
+      });
+    }
 
     const sectionTabs = document.getElementById("sectionTabs");
     const refreshFeedBtn = document.getElementById("refreshFeedBtn");
@@ -2609,6 +2789,7 @@
       replyingToMessage = null;
       updateReplyBanner();
       updateUnreadChatBadge();
+      updateUnreadCommentsSummary();
       localStorage.removeItem(SESSION_USER_KEY);
       modToggleBtn.classList.add("hidden");
       modPanel.classList.add("hidden");
@@ -2731,7 +2912,7 @@
       localStorage.setItem(SESSION_USER_KEY, JSON.stringify(sessionObj));
       renameScreen.classList.add("hidden");
       enterApp();
-      playBgm();
+      playBgm(true);
     }
 
     skipPasswordBtn.addEventListener("click", () => {
@@ -3742,6 +3923,7 @@
           <div>Hãy là người đầu tiên chia sẻ cho ABC05 nhé!</div>
         `;
         galleryGrid.appendChild(empty);
+        updateUnreadCommentsSummary();
         return;
       }
 
@@ -3749,6 +3931,7 @@
         const item = ensureMemoryShape(rawItem);
         const card = document.createElement("article");
         card.className = "memory-card";
+        card.id = `mem_card_${item.id}`;
 
         const isUnseen = isUnseenVisualMedia(item);
         if (isUnseen) {
@@ -3834,6 +4017,32 @@
 
         const body = document.createElement("div");
         body.className = "card-body";
+
+        const unreadCmtCount = getUnreadCommentCountForPost(item);
+        if (unreadCmtCount > 0) {
+          const cmtAlertRow = document.createElement("div");
+          cmtAlertRow.style.display = "flex";
+          cmtAlertRow.style.alignItems = "center";
+          cmtAlertRow.style.justifyContent = "space-between";
+          cmtAlertRow.style.gap = "6px";
+
+          const cmtPill = document.createElement("span");
+          cmtPill.className = "new-cmt-pill";
+          cmtPill.textContent = `💬 ${unreadCmtCount} bình luận mới`;
+          cmtAlertRow.appendChild(cmtPill);
+
+          const seenCmtBtn = document.createElement("button");
+          seenCmtBtn.type = "button";
+          seenCmtBtn.className = "comment-mini-btn";
+          seenCmtBtn.textContent = "Đã đọc";
+          seenCmtBtn.addEventListener("click", () => {
+            markPostCommentsAsSeen(item);
+            renderGallery();
+          });
+          cmtAlertRow.appendChild(seenCmtBtn);
+
+          body.appendChild(cmtAlertRow);
+        }
 
         if (isConfession) {
           const tagRow = document.createElement("div");
@@ -4079,6 +4288,7 @@
           const targetInMain = memories.find((m) => m.id === item.id);
           if (targetInMain) {
             targetInMain.comments = item.comments;
+            markPostCommentsAsSeen(targetInMain);
             await syncSingleMemory(targetInMain);
           }
           cInput.value = "";
@@ -4096,6 +4306,8 @@
         card.appendChild(body);
         galleryGrid.appendChild(card);
       });
+
+      updateUnreadCommentsSummary();
     }
 
     async function openLightbox(item) {
