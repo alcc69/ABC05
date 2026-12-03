@@ -1684,7 +1684,8 @@
                 <option value="grade10">Lớp 10 (T8/2023 – T7/2024)</option>
                 <option value="grade11">Lớp 11 (T8/2024 – T7/2025)</option>
                 <option value="grade12">Lớp 12 (T8/2025 – T7/2026)</option>
-                <option value="graduated">Sau tốt nghiệp (Ẩn danh)</option>
+                <option value="achievement">Thành tích (Ẩn danh)</option>
+                <option value="graduated">Sau tốt nghiệp (Đại học / Mưu sinh • Ẩn danh)</option>
                 <option value="secret">Bí mật (Ẩn danh)</option>
                 <option value="confession">Tự sự — Tâm sự giấu kín (Ẩn danh)</option>
                 <option value="members">Members (Ẩn danh)</option>
@@ -1692,7 +1693,7 @@
               </select>
             </div>
             <div class="form-group" style="margin:0;" id="monthFieldWrap">
-              <label for="postMonth">Mốc thời gian</label>
+              <label for="postMonth" id="postMonthLabel">Mốc thời gian</label>
               <select id="postMonth" class="form-control"></select>
             </div>
           </div>
@@ -1803,7 +1804,7 @@
     const LOCKOUT_MS = 10 * 60 * 1000;
     const MOD_ACCOUNT_NAME = "Vũ Hoàng Vĩnh Lộc";
 
-    // Danh sách 21 bài phát theo thứ tự — kèm danh sách đường dẫn dự phòng cho bài nucuo1820.mp3.mp3
+    // Danh sách 21 bài phát theo thứ tự — kèm đường dẫn dự phòng cho bài nucuo1820.mp3.mp3
     const BGM_PLAYLIST = [
       { title: "2011-lop10.mp3.mp3", url: "./2011-lop10.mp3.mp3" },
       { title: "2011-lop11.mp3.mp3", url: "./2011-lop11.mp3.mp3" },
@@ -1884,13 +1885,14 @@
       { name: "Nguyễn Hà Quân", dob: "02022008" }
     ];
 
-    const ANONYMOUS_SECTIONS = ["graduated", "secret", "confession", "members", "ferryman"];
+    const ANONYMOUS_SECTIONS = ["achievement", "graduated", "secret", "confession", "members", "ferryman"];
 
     const SECTIONS = [
       {
         key: "grade10",
         label: "Lớp 10",
         anonymous: false,
+        subLabel: "Mốc thời gian",
         timeline: [
           "T8/2023", "T9/2023", "T10/2023", "T11/2023", "T12/2023",
           "T1/2024", "T2/2024", "T3/2024", "T4/2024", "T5/2024", "T6/2024", "T7/2024"
@@ -1900,6 +1902,7 @@
         key: "grade11",
         label: "Lớp 11",
         anonymous: false,
+        subLabel: "Mốc thời gian",
         timeline: [
           "T8/2024", "T9/2024", "T10/2024", "T11/2024", "T12/2024",
           "T1/2025", "T2/2025", "T3/2025", "T4/2025", "T5/2025", "T6/2025", "T7/2025"
@@ -1909,12 +1912,20 @@
         key: "grade12",
         label: "Lớp 12",
         anonymous: false,
+        subLabel: "Mốc thời gian",
         timeline: [
           "T8/2025", "T9/2025", "T10/2025", "T11/2025", "T12/2025",
           "T1/2026", "T2/2026", "T3/2026", "T4/2026", "T5/2026", "T6/2026", "T7/2026"
         ]
       },
-      { key: "graduated", label: "Sau tốt nghiệp", anonymous: true, timeline: [] },
+      { key: "achievement", label: "Thành tích", anonymous: true, timeline: [] },
+      {
+        key: "graduated",
+        label: "Sau tốt nghiệp",
+        anonymous: true,
+        subLabel: "Nhánh Sau tốt nghiệp",
+        timeline: ["Đại học", "Mưu sinh"]
+      },
       { key: "secret", label: "Bí mật", anonymous: true, timeline: [] },
       { key: "confession", label: "Tự sự", anonymous: true, timeline: [] },
       { key: "members", label: "Members", anonymous: true, timeline: [] },
@@ -2333,7 +2344,7 @@
       } catch {}
     }
 
-    /* ===== PHÁT NHẠC NỀN TUẦN TỰ 21 BÀI + TỰ THỬ ĐƯỜNG DẪN DỰ PHÒNG ===== */
+    /* ===== PHÁT NHẠC NỀN TUẦN TỰ 21 BÀI ===== */
     const bgmAudio = new Audio();
     bgmAudio.loop = false;
     bgmAudio.volume = 0.45;
@@ -2653,6 +2664,7 @@
     const postAuthorInput = document.getElementById("postAuthor");
     const postSectionSelect = document.getElementById("postSection");
     const monthFieldWrap = document.getElementById("monthFieldWrap");
+    const postMonthLabel = document.getElementById("postMonthLabel");
     const postMonthSelect = document.getElementById("postMonth");
     const mediaComposerWrap = document.getElementById("mediaComposerWrap");
     const anonBadge = document.getElementById("anonBadge");
@@ -2716,6 +2728,9 @@
       const secObj = SECTIONS.find((s) => s.key === sectionKey);
       postMonthSelect.innerHTML = "";
       if (secObj && secObj.timeline && secObj.timeline.length > 0) {
+        if (postMonthLabel) {
+          postMonthLabel.textContent = secObj.subLabel || "Mốc thời gian";
+        }
         monthFieldWrap.classList.remove("hidden");
         secObj.timeline.forEach((tLabel) => {
           const opt = document.createElement("option");
@@ -2743,7 +2758,9 @@
       } else {
         mediaComposerWrap.classList.remove("hidden");
         postCaptionLabel.textContent = "Lời nhắn / Chú thích kỷ niệm";
-        postCaptionInput.placeholder = "Ví dụ: Liên hoan 20/11 cả nhóm quẩy hết mình...";
+        postCaptionInput.placeholder = secKey === "achievement"
+          ? "Ví dụ: Thành tích học tập / giải thưởng / dấu ấn đáng nhớ..."
+          : "Ví dụ: Liên hoan 20/11 cả nhóm quẩy hết mình...";
       }
     }
 
@@ -3830,6 +3847,9 @@
           btn.innerHTML = `${tLabel}${count > 0 ? `<span class="month-count">(${count})</span>` : ""}`;
           btn.addEventListener("click", () => {
             selectedTimeline = tLabel;
+            if (postSectionSelect.value === activeSecObj.key) {
+              postMonthSelect.value = tLabel;
+            }
             renderFilters();
             renderGallery();
           });
